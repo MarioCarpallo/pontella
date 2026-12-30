@@ -2,119 +2,6 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="es" sourcelanguage="en_US">
 <context>
-    <name>V4lCamera</name>
-    <message>
-        <source>Another program on the other computer is using it. Close it and try again.</source>
-        <translation>Otro programa la está usando en el otro equipo. Ciérralo y vuelve a intentarlo.</translation>
-    </message>
-    <message>
-        <source>It is not plugged into the other computer.</source>
-        <translation>No está enchufada al otro equipo.</translation>
-    </message>
-    <message>
-        <source>Windows is blocking it: check Settings → Privacy → Camera on the other computer.</source>
-        <translation>Windows no deja usarla: mira Configuración → Privacidad → Cámara en el otro equipo.</translation>
-    </message>
-    <message>
-        <source>Camera error: %1</source>
-        <translation>Error de la cámara: %1</translation>
-    </message>
-</context>
-<context>
-    <name>Target</name>
-    <message>
-        <source>Another computer&apos;s monitors are in use</source>
-        <translation>Se están usando los monitores de otro equipo</translation>
-    </message>
-    <message>
-        <source>The monitors are on loan</source>
-        <translation>Se están prestando los monitores</translation>
-    </message>
-</context>
-<context>
-    <name>GnomeTarget</name>
-    <message>
-        <source>GNOME won&apos;t create displays: %1</source>
-        <translation>GNOME no deja crear pantallas: %1</translation>
-    </message>
-    <message>
-        <source>The picture from GNOME was cut off: %1</source>
-        <translation>Se ha cortado la imagen de GNOME: %1</translation>
-    </message>
-    <message>
-        <source>GNOME removed the displays.</source>
-        <translation>GNOME ha quitado las pantallas.</translation>
-    </message>
-</context>
-<context>
-    <name>KwinTarget</name>
-    <message>
-        <source>KDE won&apos;t let Pontella create displays. It has to be installed, not just opened.</source>
-        <translation>KDE no da permiso a Pontella para crear pantallas. Hay que instalarlo, no solo abrirlo.</translation>
-    </message>
-    <message>
-        <source>KDE removed the display.</source>
-        <translation>KDE ha quitado la pantalla.</translation>
-    </message>
-    <message>
-        <source>KDE could not create the display: %1</source>
-        <translation>KDE no ha podido crear la pantalla: %1</translation>
-    </message>
-    <message>
-        <source>Display %1 was not found.</source>
-        <translation>No se encuentra la pantalla %1.</translation>
-    </message>
-</context>
-<context>
-    <name>WinTarget</name>
-    <message>
-        <source>The virtual display driver is missing. Reinstall Pontella, or choose Mirror.</source>
-        <translation>Falta el controlador de pantallas virtuales. Vuelve a instalar Pontella, o elige replicar.</translation>
-    </message>
-    <message>
-        <source>Windows did not create the displays.</source>
-        <translation>Windows no ha creado las pantallas.</translation>
-    </message>
-    <message>
-        <source>Windows won&apos;t let the displays be arranged.</source>
-        <translation>Windows no deja colocar las pantallas.</translation>
-    </message>
-</context>
-<context>
-    <name>Link</name>
-    <message>
-        <source>Unnamed computer</source>
-        <translation>Equipo sin nombre</translation>
-    </message>
-</context>
-<context>
-    <name>Identity</name>
-    <message>
-        <source>Unnamed computer</source>
-        <translation>Equipo sin nombre</translation>
-    </message>
-    <message>
-        <source>This computer&apos;s identity could not be created.</source>
-        <translation>No se ha podido crear la identidad de este equipo.</translation>
-    </message>
-    <message>
-        <source>Cannot write to %1.</source>
-        <translation>No se puede escribir en %1.</translation>
-    </message>
-    <message>
-        <source>OpenSSL is missing. Reinstall Pontella.</source>
-        <translation>Falta OpenSSL. Vuelve a instalar Pontella.</translation>
-    </message>
-    <message>
-        <source>Cannot create %1.</source>
-        <translation>No se puede crear %1.</translation>
-    </message>
-    <message>
-        <source>Cannot read %1.</source>
-        <translation>No se puede leer %1.</translation>
-    </message>
-</context>
-<context>
     <name>Desk</name>
     <message>
         <source>Monitor %1</source>
@@ -222,6 +109,92 @@
     </message>
 </context>
 <context>
+    <name>GnomeTarget</name>
+    <message>
+        <source>GNOME won&apos;t create displays: %1</source>
+        <translation>GNOME no deja crear pantallas: %1</translation>
+    </message>
+    <message>
+        <source>The picture from GNOME was cut off: %1</source>
+        <translation>Se ha cortado la imagen de GNOME: %1</translation>
+    </message>
+    <message>
+        <source>GNOME removed the displays.</source>
+        <translation>GNOME ha quitado las pantallas.</translation>
+    </message>
+</context>
+<context>
+    <name>Identity</name>
+    <message>
+        <source>Unnamed computer</source>
+        <translation>Equipo sin nombre</translation>
+    </message>
+    <message>
+        <source>This computer&apos;s identity could not be created.</source>
+        <translation>No se ha podido crear la identidad de este equipo.</translation>
+    </message>
+    <message>
+        <source>Cannot write to %1.</source>
+        <translation>No se puede escribir en %1.</translation>
+    </message>
+    <message>
+        <source>OpenSSL is missing. Reinstall Pontella.</source>
+        <translation>Falta OpenSSL. Vuelve a instalar Pontella.</translation>
+    </message>
+    <message>
+        <source>Cannot create %1.</source>
+        <translation>No se puede crear %1.</translation>
+    </message>
+    <message>
+        <source>Cannot read %1.</source>
+        <translation>No se puede leer %1.</translation>
+    </message>
+</context>
+<context>
+    <name>KwinTarget</name>
+    <message>
+        <source>KDE won&apos;t let Pontella create displays. It has to be installed, not just opened.</source>
+        <translation>KDE no da permiso a Pontella para crear pantallas. Hay que instalarlo, no solo abrirlo.</translation>
+    </message>
+    <message>
+        <source>KDE removed the display.</source>
+        <translation>KDE ha quitado la pantalla.</translation>
+    </message>
+    <message>
+        <source>KDE could not create the display: %1</source>
+        <translation>KDE no ha podido crear la pantalla: %1</translation>
+    </message>
+    <message>
+        <source>Display %1 was not found.</source>
+        <translation>No se encuentra la pantalla %1.</translation>
+    </message>
+</context>
+<context>
+    <name>Link</name>
+    <message>
+        <source>Unnamed computer</source>
+        <translation>Equipo sin nombre</translation>
+    </message>
+</context>
+<context>
+    <name>PwAudio</name>
+    <message>
+        <source>%1 speakers</source>
+        <translation>Altavoces de %1</translation>
+    </message>
+    <message>
+        <source>%1 microphone</source>
+        <translation>Micrófono de %1</translation>
+    </message>
+</context>
+<context>
+    <name>PwVideo</name>
+    <message>
+        <source>The picture can&apos;t be compressed.</source>
+        <translation>No se puede comprimir la imagen.</translation>
+    </message>
+</context>
+<context>
     <name>Session</name>
     <message>
         <source>This computer can&apos;t lend its monitors yet.</source>
@@ -242,17 +215,6 @@
     <message>
         <source>This computer can&apos;t use another one&apos;s monitors yet.</source>
         <translation>Este equipo todavía no puede usar los monitores de otro.</translation>
-    </message>
-</context>
-<context>
-    <name>PwAudio</name>
-    <message>
-        <source>%1 speakers</source>
-        <translation>Altavoces de %1</translation>
-    </message>
-    <message>
-        <source>%1 microphone</source>
-        <translation>Micrófono de %1</translation>
     </message>
 </context>
 <context>
@@ -319,6 +281,51 @@
     </message>
 </context>
 <context>
+    <name>Target</name>
+    <message>
+        <source>Another computer&apos;s monitors are in use</source>
+        <translation>Se están usando los monitores de otro equipo</translation>
+    </message>
+    <message>
+        <source>The monitors are on loan</source>
+        <translation>Se están prestando los monitores</translation>
+    </message>
+</context>
+<context>
+    <name>V4lCamera</name>
+    <message>
+        <source>Another program on the other computer is using it. Close it and try again.</source>
+        <translation>Otro programa la está usando en el otro equipo. Ciérralo y vuelve a intentarlo.</translation>
+    </message>
+    <message>
+        <source>It is not plugged into the other computer.</source>
+        <translation>No está enchufada al otro equipo.</translation>
+    </message>
+    <message>
+        <source>Windows is blocking it: check Settings → Privacy → Camera on the other computer.</source>
+        <translation>Windows no deja usarla: mira Configuración → Privacidad → Cámara en el otro equipo.</translation>
+    </message>
+    <message>
+        <source>Camera error: %1</source>
+        <translation>Error de la cámara: %1</translation>
+    </message>
+</context>
+<context>
+    <name>WinTarget</name>
+    <message>
+        <source>The virtual display driver is missing. Reinstall Pontella, or choose Mirror.</source>
+        <translation>Falta el controlador de pantallas virtuales. Vuelve a instalar Pontella, o elige replicar.</translation>
+    </message>
+    <message>
+        <source>Windows did not create the displays.</source>
+        <translation>Windows no ha creado las pantallas.</translation>
+    </message>
+    <message>
+        <source>Windows won&apos;t let the displays be arranged.</source>
+        <translation>Windows no deja colocar las pantallas.</translation>
+    </message>
+</context>
+<context>
     <name>Window</name>
     <message>
         <source>“%1”</source>
@@ -347,6 +354,54 @@
     <message>
         <source>You can now connect to “%1” from My computers.</source>
         <translation>Ya puedes conectar con «%1» desde Mis equipos.</translation>
+    </message>
+    <message>
+        <source>&amp;File</source>
+        <translation>&amp;Archivo</translation>
+    </message>
+    <message>
+        <source>&amp;Quit</source>
+        <translation>&amp;Salir</translation>
+    </message>
+    <message>
+        <source>&amp;Help</source>
+        <translation>Ay&amp;uda</translation>
+    </message>
+    <message>
+        <source>Check for &amp;updates</source>
+        <translation>&amp;Buscar actualizaciones</translation>
+    </message>
+    <message>
+        <source>Checking for updates…</source>
+        <translation>Buscando actualizaciones…</translation>
+    </message>
+    <message>
+        <source>Check &amp;automatically</source>
+        <translation>Buscar &amp;automáticamente</translation>
+    </message>
+    <message>
+        <source>Could not check for updates. Check the internet connection.</source>
+        <translation>No se han podido buscar actualizaciones. Comprueba la conexión a internet.</translation>
+    </message>
+    <message>
+        <source>You&apos;re up to date: Pontella %1 is the latest version.</source>
+        <translation>Estás al día: Pontella %1 es la última versión.</translation>
+    </message>
+    <message>
+        <source>&amp;Report a problem</source>
+        <translation>&amp;Informar de un problema</translation>
+    </message>
+    <message>
+        <source>A&amp;bout Pontella</source>
+        <translation>A&amp;cerca de Pontella</translation>
+    </message>
+    <message>
+        <source>About Pontella</source>
+        <translation>Acerca de Pontella</translation>
+    </message>
+    <message>
+        <source>Use the monitors, keyboard and mouse of another computer.</source>
+        <translation>Usa los monitores, el teclado y el ratón de otro ordenador.</translation>
     </message>
     <message>
         <source>This computer</source>
@@ -515,10 +570,6 @@
     <message>
         <source>Cancel</source>
         <translation>Cancelar</translation>
-    </message>
-    <message>
-        <source>Look for new versions</source>
-        <translation>Buscar versiones nuevas</translation>
     </message>
     <message>
         <source>Clipboard</source>
@@ -1119,13 +1170,6 @@
     <message>
         <source>The connection to %1 failed: something unexpected was received.</source>
         <translation>La conexión con %1 ha fallado: se ha recibido algo que no se esperaba.</translation>
-    </message>
-</context>
-<context>
-    <name>PwVideo</name>
-    <message>
-        <source>The picture can&apos;t be compressed.</source>
-        <translation>No se puede comprimir la imagen.</translation>
     </message>
 </context>
 </TS>

@@ -26,6 +26,8 @@ UninstallDisplayIcon={app}\Pontella.exe
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
+; Tells Windows to drop its cached icons: otherwise the taskbar can keep the previous one
+ChangesAssociations=yes
 
 [Languages]
 Name: "en"; MessagesFile: "compiler:Default.isl"

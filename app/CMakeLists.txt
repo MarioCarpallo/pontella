@@ -83,6 +83,7 @@ endif()
 # Host doesn't matter: only packages signed with src/signature.h are accepted
 set(PONTELLA_RELEASES_URL "https://github.com/paell0/pontella/releases" CACHE STRING "Where to check for new versions")
 qt_add_resources(base i18n PREFIX / FILES i18n/pontella_es.qm)
+qt_add_resources(base icons PREFIX / FILES icons/pontella-256.png)
 target_include_directories(base PUBLIC src)
 target_compile_definitions(base PUBLIC PONTELLA_VERSION="${PROJECT_VERSION}" PONTELLA_RELEASES_URL="${PONTELLA_RELEASES_URL}")
 target_link_libraries(base PUBLIC Qt6::Network Qt6::OpenGL Qt6::Widgets PRIVATE OpenSSL::Crypto)

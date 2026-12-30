@@ -184,7 +184,7 @@ Each heavy stream has its own TLS connection, so a large file doesn't hold up th
 - **Nothing huge leaves by accident.** Over 100 MB or 1000 files are only sent when you press "Send", and one click turns the clipboard off in both directions.
 - **Passwords stay out of clipboard history** when your password manager marks them as secret.
 - **Updates are signed.** Pontella installs a new version only if you press "Update" and its signature is valid, wherever it was downloaded from.
-- **No servers, no accounts, no telemetry.** The only thing it asks the internet is whether there is a new version, on GitHub, once a day and when it opens. It sends nothing about you, and you can turn it off with "Look for new versions".
+- **No servers, no accounts, no telemetry.** The only thing it asks the internet is whether there is a new version, on GitHub, when it opens, once a day, when a session ends and when you ask it to. It sends nothing about you, and you can turn the automatic checks off in the Help menu.
 
 Computers announce their name and system on the local network so they can find each other. Pontella uses port **47810**, TCP and UDP.
 

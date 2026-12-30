@@ -1,13 +1,17 @@
 #include "window.h"
 #include "desk.h"
+#include <QAction>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QDesktopServices>
 #include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QHostAddress>
 #include <QLabel>
 #include <QLineEdit>
 #include <QLocale>
+#include <QMenuBar>
+#include <QMessageBox>
 #include <QPainter>
 #include <QProgressBar>
 #include <QPushButton>
@@ -18,6 +22,7 @@
 #include <QStackedWidget>
 #include <QStyleHints>
 #include <QTextLayout>
+#include <QUrl>
 #include <QVBoxLayout>
 #include <cmath>
 #include <type_traits>
@@ -31,6 +36,14 @@ QLineEdit { background: @bg; color: @text; border: 2px solid @field; border-radi
 QLineEdit:focus { border-color: @focus; }
 QLabel#code { color: @accentText; selection-background-color: @fill; selection-color: @onFill; }
 QComboBox QAbstractItemView { background: @card; color: @text; border: 1px solid @field; outline: 0; selection-background-color: @fill; selection-color: @onFill; }
+QMenuBar { background: @side; color: @text; border-bottom: 1px solid @border; padding: 2px 6px; }
+QMenuBar::item { background: transparent; padding: 4px 9px; border-radius: 5px; }
+QMenuBar::item:selected, QMenuBar::item:pressed { background: @card; }
+QMenu { background: @card; color: @text; border: 1px solid @field; padding: 4px; }
+QMenu::item { padding: 6px 24px 6px 28px; border-radius: 5px; }
+QMenu::item:selected { background: @fill; color: @onFill; }
+QMenu::item:disabled { background: transparent; color: @muted; }
+QMenu::separator { height: 1px; background: @border; margin: 4px 6px; }
 QProgressBar { background: @bg; border: 1px solid @field; border-radius: 4px; }
 QProgressBar::chunk { background: @warn; border-radius: 3px; }
 QProgressBar#files::chunk { background: @fill; }
@@ -41,7 +54,7 @@ QScrollBar::add-line, QScrollBar::sub-line { height: 0; }
 QScrollBar::add-page, QScrollBar::sub-page { background: transparent; }
 )");
     // Longer names first: "@accent" would be a prefix of "@accentText"
-    const std::pair<const char *, QColor> l[] = {{"@accentText", c.accentText}, {"@fill", c.fill}, {"@onFill", c.onFill}, {"@card", c.card}, {"@bg", c.bg}, {"@text", c.text}, {"@field", c.field}, {"@warn", c.warn}, {"@focus", c.focus}};
+    const std::pair<const char *, QColor> l[] = {{"@accentText", c.accentText}, {"@fill", c.fill}, {"@onFill", c.onFill}, {"@card", c.card}, {"@bg", c.bg}, {"@text", c.text}, {"@field", c.field}, {"@warn", c.warn}, {"@focus", c.focus}, {"@side", c.side}, {"@border", c.border}, {"@muted", c.muted}};
     for (const auto &[n, q] : l) s.replace(QLatin1String(n), q.name());
     return s;
 }
@@ -453,6 +466,7 @@ Window::Window(Identity *self, Network *net, const Session::Parts &parts, Update
     setWindowTitle("Pontella");
     m_pages = new QStackedWidget;
     boxLayout(this, QBoxLayout::TopToBottom, 0)->addWidget(m_pages);
+    buildMenu();
     buildHome();
     buildSetup();
     buildMessage();
@@ -503,6 +517,55 @@ void Window::resizeEvent(QResizeEvent *e)
     updateTabOrder();
 }
 
+void Window::buildMenu()
+{
+    auto *bar = new QMenuBar(this);
+    bar->setFont(makeFont(font(), 13, false));
+    layout()->setMenuBar(bar);
+    const auto addMenu = [&](const QString &t) { auto *m = bar->addMenu(t); m->setFont(bar->font()); return m; };
+    auto *quit = addMenu(tr("&File"))->addAction(tr("&Quit"), this, [] { QCoreApplication::quit(); });
+    quit->setShortcut(Qt::CTRL | Qt::Key_Q);
+    auto *help = addMenu(tr("&Help"));
+    if (m_updater && m_updater->available()) {
+        m_checkNow = help->addAction(tr("Check for &updates"), this, [this] {
+            showHome(tr("Checking for updates…"));
+            m_updater->checkNow();
+        });
+        m_autoCheck = help->addAction(tr("Check &automatically"));
+        m_autoCheck->setCheckable(true);
+        m_autoCheck->setChecked(m_self->checkUpdates());
+        help->addSeparator();
+        connect(m_autoCheck, &QAction::toggled, this, [this](bool on) { m_self->setCheckUpdates(on); m_updater->setEnabled(on); });
+        connect(m_updater, &Updater::checked, this, [this](Updater::CheckResult r) {
+            if (m_pages->currentIndex() != Home) return;
+            if (r == Updater::CheckResult::Failed) { showHome(tr("Could not check for updates. Check the internet connection."), true); return; }
+            showHome(r == Updater::CheckResult::UpToDate ? tr("You're up to date: Pontella %1 is the latest version.").arg(QStringLiteral(PONTELLA_VERSION)) : QString());
+            m_bannerTimer.start();
+        });
+        connect(m_updater, &Updater::changed, this, &Window::refreshMenu);
+        connect(m_pages, &QStackedWidget::currentChanged, this, &Window::refreshMenu);
+        m_bannerTimer.setSingleShot(true);
+        m_bannerTimer.setInterval(8000);
+        connect(&m_bannerTimer, &QTimer::timeout, m_pages, [this] { m_banner->hide(); });
+    }
+    help->addAction(tr("&Report a problem"), this, [] { QDesktopServices::openUrl(QUrl("https://github.com/paell0/pontella/issues/new/choose")); });
+    help->addAction(tr("A&bout Pontella"), this, [this] {
+        auto *b = new QMessageBox(QMessageBox::NoIcon, tr("About Pontella"), "Pontella " PONTELLA_VERSION, QMessageBox::Ok, this);
+        b->setInformativeText(tr("Use the monitors, keyboard and mouse of another computer.") + "<br><br><a href=\"https://github.com/paell0/pontella\">github.com/paell0/pontella</a><br>GPL-3.0-or-later");
+        QPixmap logo(":/icons/pontella-256.png");
+        logo.setDevicePixelRatio(logo.width() / 56.);
+        b->setIconPixmap(logo);
+        b->setAttribute(Qt::WA_DeleteOnClose);
+        b->open();
+    });
+}
+
+// Never during a session or while pairing: it would leave that screen
+void Window::refreshMenu()
+{
+    if (m_checkNow) m_checkNow->setEnabled(m_pages->currentIndex() == Home && m_updater->state() != Updater::State::Downloading && m_updater->state() != Updater::State::Installing);
+}
+
 void Window::buildHome()
 {
     auto *h = new Sheet(226, false);
@@ -531,10 +594,6 @@ void Window::buildHome()
         auto *t = new CardBox(&Colors::accentSoft, &Colors::accentBorder);
         boxLayout(t, QBoxLayout::TopToBottom, 0, {12, 12, 12, 12})->addWidget(buildStatusRow(m_updateRow, new Button({}, Button::Primary)));
         h->bodyLayout->addWidget(t);
-        m_autoCheck = new Option<QCheckBox>(tr("Look for new versions"));
-        m_autoCheck->setChecked(m_self->checkUpdates());
-        connect(m_autoCheck, &QCheckBox::toggled, this, [this](bool on) { m_self->setCheckUpdates(on); m_updater->setEnabled(on); });
-        h->bottomLayout->addWidget(m_autoCheck);
         connect(m_updateRow.button, &QPushButton::clicked, this, [this] { if (m_updater->state() == Updater::State::Downloading) m_updater->cancel(); else if (!m_net->link()) m_updater->install(); });
         connect(m_updater, &Updater::changed, this, &Window::refreshUpdate);
         connect(m_net, &Network::opened, m_updater, &Updater::cancel); // never during a session
@@ -712,7 +771,7 @@ void Window::buildMessage()
     m_acceptDelay.setInterval(800);
     connect(&m_acceptDelay, &QTimer::timeout, this, [this] { m_yesBtn->setEnabled(true); });
     connect(m_yesBtn, &QPushButton::clicked, this, [this] { if (const auto f = m_onYes) f(); });
-    connect(m_noBtn, &QPushButton::clicked, this, [this] { m_dropClock.invalidate(); m_retryTimer.stop(); if (m_net->link()) m_net->closeLink(); else showHome(); });
+    connect(m_noBtn, &QPushButton::clicked, this, [this] { if (m_updater && m_dropClock.isValid()) m_updater->checkIfEnabled(); m_dropClock.invalidate(); m_retryTimer.stop(); if (m_net->link()) m_net->closeLink(); else showHome(); });
     h->onResizeMode = [=, this](bool narrow) {
         for (auto *l : {h->topLayout, vq}) l->setDirection(narrow ? QBoxLayout::LeftToRight : QBoxLayout::TopToBottom);
         m_arrowIcon->setHorizontal(narrow);
@@ -805,9 +864,8 @@ void Window::updateTabOrder()
     // Visual order: in two-pane mode, left pane first; in one column, manual address goes last
     QList<QWidget *> l{m_camCombo}, b;
     for (auto *v : {m_pairedList, m_nearbyList}) for (int i = 0; i < v->count(); ++i) if (auto *w = v->itemAt(i)->widget()) for (auto *q : w->findChildren<QPushButton *>()) b << q;
-    if (m_autoCheck) b.prepend(m_updateRow.button);
+    if (m_checkNow) b.prepend(m_updateRow.button);
     QList<QWidget *> bottom{m_addrEdit, m_pairBtn};
-    if (m_autoCheck) bottom.prepend(m_autoCheck);
     if (m_sheets[Home]->isNarrow()) l << b << bottom;
     else l << bottom << b;
     for (int i = 1; i < l.size(); ++i) setTabOrder(l[i - 1], l[i]);
@@ -942,6 +1000,7 @@ void Window::showHome(const QString &banner, bool isError)
 {
     m_dialingName.clear();
     m_onYes = nullptr;
+    m_bannerTimer.stop();
     static_cast<CardBox *>(m_banner)->set(isError ? &Colors::warnSoft : &Colors::onlineSoft, isError ? &Colors::warnBorder : &Colors::online);
     m_bannerText->setText(banner);
     m_banner->setVisible(!banner.isEmpty());
@@ -1261,6 +1320,7 @@ void Window::onClosed(Link::CloseReason r)
     }
     const bool retrying = m_dropClock.isValid();
     m_dropClock.invalidate();
+    if (m_updater && (hadSession || retrying)) m_updater->checkIfEnabled();
     const auto err = std::exchange(m_errorText, {});
     const auto text = err.isEmpty() ? reasonText(r, m_dialingName) : err;
     if (text.isEmpty()) { showHome(); return; }

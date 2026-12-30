@@ -21,9 +21,9 @@
 Updater::Updater(const QString &system, QObject *parent) : QObject(parent), m_system(system)
 {
     m_daily.setInterval(24 * 3600 * 1000);
-    connect(&m_daily, &QTimer::timeout, this, &Updater::check);
+    connect(&m_daily, &QTimer::timeout, this, [this] { check(); });
     m_retry.setSingleShot(true);
-    connect(&m_retry, &QTimer::timeout, this, &Updater::check);
+    connect(&m_retry, &QTimer::timeout, this, [this] { check(); });
     if (available()) QDir(cacheDir()).removeRecursively(); // from the previous run
 }
 
@@ -67,15 +67,22 @@ void Updater::setEnabled(bool on)
     if (m_state == State::Available) setState(State::Idle);
 }
 
-void Updater::check()
+void Updater::checkIfEnabled() { if (m_daily.isActive()) check(); }
+void Updater::checkNow() { if (available()) check(true); }
+
+void Updater::check(bool manual)
 {
     if (m_state == State::Downloading || m_state == State::Installing) return;
     auto *q = request("/latest/download/actualizar.json");
     connect(q, &QNetworkReply::readyRead, q, [q] { if (q->bytesAvailable() > 65536) q->abort(); });
-    connect(q, &QNetworkReply::finished, this, [this, q] {
+    connect(q, &QNetworkReply::finished, this, [this, q, manual] {
         q->deleteLater();
+        if (!manual && !m_daily.isActive()) return;
+        const bool ok = q->error() == QNetworkReply::NoError;
+        const auto r = ok ? onManifest(q->readAll()) : CheckResult::Failed;
+        if (manual) Q_EMIT checked(r);
+        if (ok) { m_failures = 0; m_retry.stop(); return; }
         if (!m_daily.isActive()) return;
-        if (q->error() == QNetworkReply::NoError) { m_failures = 0; onManifest(q->readAll()); return; }
         // At boot the network may not be up yet, and Windows downloads the root cert the first time it's needed, too late for that connection
         static constexpr int delays[] = {30, 300, 3600};
         m_retry.start(delays[std::min(m_failures++, 2)] * 1000);
@@ -83,22 +90,25 @@ void Updater::check()
 }
 
 // Only announce releases with a valid signature for this system
-void Updater::onManifest(const QByteArray &d)
+Updater::CheckResult Updater::onManifest(const QByteArray &d)
 {
-    if (m_state == State::Downloading || m_state == State::Installing) return;
+    if (m_state == State::Downloading || m_state == State::Installing) return CheckResult::Found;
     const auto o = QJsonDocument::fromJson(d).object();
     const auto p = o["paquetes"].toObject()[m_system].toObject();
     const QString v = o["version"].toString(), n = p["nombre"].toString(), s = p["sha256"].toString(), f = p["firma"].toString();
     const qint64 b = p["bytes"].toInteger();
     static const QRegularExpression validName(QStringLiteral("\\A[A-Za-z0-9][A-Za-z0-9._+-]{0,150}\\z"));
-    if (pontella_version(v.toUtf8().constData()) <= pontella_version(m_current.toUtf8().constData()) || !validName.match(n).hasMatch() || b < 1 || b > MaxBytes) return;
-    if (!pontella_verify_signature(v.toUtf8().constData(), m_system.toUtf8().constData(), s.toUtf8().constData(), f.toUtf8().constData())) { qWarning("update: invalid signature"); return; }
+    const auto latest = pontella_version(v.toUtf8().constData());
+    if (latest >= 0 && latest <= pontella_version(m_current.toUtf8().constData())) return CheckResult::UpToDate;
+    if (latest < 0 || !validName.match(n).hasMatch() || b < 1 || b > MaxBytes) return CheckResult::Failed;
+    if (!pontella_verify_signature(v.toUtf8().constData(), m_system.toUtf8().constData(), s.toUtf8().constData(), f.toUtf8().constData())) { qWarning("update: invalid signature"); return CheckResult::Failed; }
     m_version = v;
     m_filename = n;
     m_sha = s;
     m_sig = f;
     m_totalBytes = b;
     setState(State::Available);
+    return CheckResult::Found;
 }
 
 void Updater::install()

@@ -901,6 +901,32 @@ private Q_SLOTS:
         a.fail(Updater::Error::Install);
         a.setEnabled(false);
         QCOMPARE(a.state(), Updater::State::Idle);
+
+        // By hand it works even when disabled, and always gives an answer. After a session, only when enabled
+        QSignalSpy answers(&a, &Updater::checked);
+        const auto ask = [&] { answers.clear(); a.checkNow(); return QTest::qWaitFor([&] { return !answers.isEmpty(); }, 3000) ? int(answers[0][0].value<Updater::CheckResult>()) : -1; };
+        requested.clear();
+        a.checkIfEnabled();
+        QTest::qWait(100);
+        QVERIFY(requested.isEmpty());
+        QCOMPARE(ask(), int(Updater::CheckResult::Found));
+        QCOMPARE(a.state(), Updater::State::Available);
+        a.setState(Updater::State::Idle);
+        a.m_current = "0.0.2";
+        QCOMPARE(ask(), int(Updater::CheckResult::UpToDate));
+        QCOMPARE(a.state(), Updater::State::Idle);
+        files["/latest/download/actualizar.json"] = "not json";
+        QCOMPARE(ask(), int(Updater::CheckResult::Failed));
+        files.clear();
+        QCOMPARE(ask(), int(Updater::CheckResult::Failed));
+        QVERIFY(!a.m_retry.isActive());
+        a.setEnabled(true);
+        QTRY_VERIFY(a.m_retry.isActive());
+        publish();
+        requested.clear();
+        a.checkIfEnabled();
+        QTRY_VERIFY(!a.m_retry.isActive());
+        QCOMPARE(requested.size(), 1);
     }
     // PONTELLA_WEB=https://...: check that we reach the internet and verify the site's certificate
     void internet()
@@ -2059,13 +2085,26 @@ private Q_SLOTS:
         FakeClipboard ca, cb;
         p.capture = [&] { return std::make_unique<ClipboardCapture>(&ca); };
         p.target = [&] { auto d = std::make_unique<FakeTarget>(&log); d->clip = &cb; return d; };
-        Window va(&a.self, &a.net, p), vb(&b.self, &b.net, p);
+        QTcpServer web;
+        int checks = 0;
+        QVERIFY(web.listen(QHostAddress::LocalHost));
+        connect(&web, &QTcpServer::newConnection, this, [&] {
+            auto *s = web.nextPendingConnection();
+            connect(s, &QTcpSocket::readyRead, this, [&checks, s] { s->readAll(); ++checks; s->write("HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: 2\r\n\r\n{}"); s->disconnectFromHost(); });
+        });
+        Updater upd("prueba");
+        upd.m_baseUrl = QString("http://127.0.0.1:%1").arg(web.serverPort());
+        upd.setEnabled(true);
+        QTRY_COMPARE(checks, 1);
+        Window va(&a.self, &a.net, p, &upd), vb(&b.self, &b.net, p);
         va.show();
+        QVERIFY(va.m_checkNow->isEnabled());
         va.dialPeer(b.self.fingerprint(), Role::Lend, Mode::Mirror);
         QTRY_VERIFY(b.requested);
         b.net.link()->reply(true);
         QTRY_VERIFY(va.m_session && va.m_session->remoteControl());
         QCOMPARE(va.m_pages->currentIndex(), int(Window::Connected));
+        QVERIFY(!va.m_checkNow->isEnabled());
         va.m_keyboardCheck->click(); // disabled items stay disabled after reconnecting
         vb.m_clipCheck->click();
         log.clear();
@@ -2079,6 +2118,7 @@ private Q_SLOTS:
         QVERIFY(!va.m_keyboardCheck->isChecked() && va.m_mouseCheck->isChecked() && va.m_clipCheck->isChecked() && !vb.m_clipCheck->isChecked() && !vb.m_session->shareClipboard());
         QTRY_VERIFY(!va.m_session->peerSharesClipboard());
         QCOMPARE(va.m_pages->currentIndex(), int(Window::Connected));
+        QCOMPARE(checks, 1); // reconnecting is not the end of the session
         // With the other peer closed, retries can be canceled
         b.net.m_server.close();
         a.net.link()->m_sock->abort();
@@ -2089,6 +2129,8 @@ private Q_SLOTS:
         QTRY_COMPARE(va.m_pages->currentIndex(), int(Window::Home));
         QTest::qWait(900);
         QVERIFY(!a.net.link() && va.m_pages->currentIndex() == Window::Home);
+        QTRY_COMPARE(checks, 2);
+        QVERIFY(va.m_checkNow->isEnabled());
         va.dialPeer(b.self.fingerprint(), Role::Lend, Mode::Mirror);
         QTRY_VERIFY(va.m_kind == Window::Kind::Failed);
         QCOMPARE(va.m_msgText->text(), Window::reasonText(Link::CloseReason::Dropped, b.self.name()));
@@ -2179,6 +2221,14 @@ private Q_SLOTS:
         snapshot(va, prefix + "0-failed");
         upd.setState(Updater::State::Idle);
         QVERIFY(!va.m_updateRow.box->isVisible());
+        Q_EMIT upd.checked(Updater::CheckResult::UpToDate);
+        QVERIFY(va.m_banner->isVisible() && va.m_bannerTimer.isActive());
+        snapshot(va, prefix + "0-up-to-date");
+        va.m_bannerTimer.start(1);
+        QTRY_VERIFY(!va.m_banner->isVisible());
+        Q_EMIT upd.checked(Updater::CheckResult::Failed);
+        QVERIFY(va.m_banner->isVisible() && !va.m_bannerTimer.isActive());
+        va.showHome();
         const auto clickBtn = [](Window &v, const QString &label, const QString &acc = {}) { for (auto *q : v.findChildren<QPushButton *>()) if (q->isVisible() && q->text() == label && (acc.isEmpty() || q->accessibleName() == acc)) { if (!QTest::qWaitFor([q] { return q->isEnabled(); }, 2000)) return false; q->click(); return true; } return false; };
         // Manual address only pairs, and reports bad input without leaving the screen
         va.m_addrEdit->setText("not an ip");
@@ -2206,7 +2256,7 @@ private Q_SLOTS:
         snapshot(va, prefix + "1-home");
         {
             const QString first = a.self.peers()[0].name, second = a.self.peers()[1].name, third = a.net.discovered()[0].id == Network::idOf(QByteArray(32, 'x')) ? a.net.discovered()[0].name : a.net.discovered()[1].name;
-            const QStringList ip{t("Look for new versions"), t("IP address of the other computer"), t("Pair with that IP address")}, list{t("Forget “%1”").arg(first), t("Connect to “%1”").arg(first), t("Forget “%1”").arg(second), t("Connect to “%1”").arg(second), t("Pair with “%1”").arg(third)};
+            const QStringList ip{t("IP address of the other computer"), t("Pair with that IP address")}, list{t("Forget “%1”").arg(first), t("Connect to “%1”").arg(first), t("Forget “%1”").arg(second), t("Connect to “%1”").arg(second), t("Pair with “%1”").arg(third)};
             QCOMPARE(tabOrder(va), QStringList(t("Camera you lend")) + ip + list);
             va.resize(480, 480);
             QTRY_COMPARE(tabOrder(va), QStringList(t("Camera you lend")) + list + ip);

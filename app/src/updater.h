@@ -16,12 +16,15 @@ class Updater : public QObject
 public:
     enum class State { Idle, Available, Downloading, Installing };
     enum class Error { None, Network, Signature, Install };
+    enum class CheckResult { UpToDate, Found, Failed };
     static constexpr int RestartExitCode = 85;
     static constexpr qint64 MaxBytes = 500 << 20;
     explicit Updater(const QString &system = installedPackage(), QObject *parent = nullptr);
     static QString installedPackage(); // package kind: windows, ubuntu24.04, ubuntu26.04, arch; empty if not installed from a package
     bool available() const { return !m_system.isEmpty(); }
     void setEnabled(bool on); // now and daily
+    void checkIfEnabled();
+    void checkNow(); // even if disabled; always ends in checked(), unless already updating
     void install();
     void cancel();
     State state() const { return m_state; }
@@ -31,9 +34,10 @@ public:
     qint64 totalBytes() const { return m_totalBytes; }
 Q_SIGNALS:
     void changed();
+    void checked(Updater::CheckResult r);
 private:
-    void check();
-    void onManifest(const QByteArray &d);
+    void check(bool manual = false);
+    CheckResult onManifest(const QByteArray &d);
     void onDownloaded();
     void runInstaller();
     void onInstalled(bool ok);

@@ -7,6 +7,7 @@
 class Desk;
 class Icon;
 class Sheet;
+class QAction;
 class QCheckBox;
 class QComboBox;
 class QLabel;
@@ -30,6 +31,7 @@ protected:
 private:
     enum Page { Home, Setup, Message, Connected };
     enum class Kind { Code, Request, Calling, Dropped, Failed, Forget };
+    void buildMenu();
     void buildHome();
     void buildSetup();
     void buildMessage();
@@ -44,6 +46,7 @@ private:
     void onOpened();
     void refreshConnected();
     void refreshUpdate();
+    void refreshMenu();
     void refreshFiles();
     void notifyFiles();
     QString fileStatusText() const;
@@ -76,7 +79,8 @@ private:
     QLineEdit *m_addrEdit;
     QPushButton *m_pairBtn;
     Updater *m_updater;
-    QCheckBox *m_autoCheck = nullptr;
+    QAction *m_checkNow = nullptr, *m_autoCheck = nullptr;
+    QTimer m_bannerTimer;
     QByteArray m_selected;
     QLabel *m_setupPeer, *m_lastUsed, *m_explain;
     QRadioButton *m_dirRadio[2], *m_modeRadio[3];

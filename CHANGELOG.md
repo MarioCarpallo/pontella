@@ -4,6 +4,18 @@ Notable changes to Pontella, following [Keep a Changelog](https://keepachangelog
 
 ## [Unreleased]
 
+### Added
+
+- A menu bar. From Help you can check for updates whenever you want, report a problem and see which version you have.
+
+### Changed
+
+- Pontella also checks for a new version when a session ends, not just when it opens and once a day. The switch to turn the automatic checks off is now in the Help menu.
+
+### Fixed
+
+- Windows: after updating, the taskbar could keep showing the previous icon.
+
 ## [0.3.1] - 2026-12-29
 
 It still connects to 0.3.0 and 0.2.x.
