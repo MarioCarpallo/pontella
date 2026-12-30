@@ -134,7 +134,7 @@ Install Pontella on **both** computers. Download 0.3.2 for [Windows](https://git
 **macOS 14 or later, Apple Silicon:** download the [DMG](https://github.com/paell0/pontella/releases/download/v0.3.2/Pontella-0.3.2-macOS-arm64.dmg) or [build it from source](docs/macos.md#build-and-test). Open it, drag **Pontella** to **Applications**, eject the disk image and open the app. Allow Local Network access and incoming connections on a trusted network. It is not signed by Apple yet, so macOS will block the first launch: allow it in **System Settings → Privacy & Security**.
 
 - To control another computer from the Mac, choose **Lend it mine**. Press **Control + Option + Esc** to return to the Mac. Use **Switch to…** to resume.
-- To control the Mac from another computer, open **Mac permissions**, click **Allow screen recording** and **Allow accessibility**, then quit and reopen Pontella. Choose **Use its monitors** and either **Mirror** or **Extend**.
+- To control the Mac from another computer, open **Mac permissions**, click **Allow screen recording** and **Allow accessibility**, then quit and reopen Pontella. Choose **Use its monitors** and either **Mirror** or **Extend**. If you can't change those permissions, [it still works, view only](docs/macos.md#without-an-administrator).
 - The Mac plays system sound locally while sending it to the other computer. To receive a remote camera, open its viewer, which you can capture in OBS.
 
 **Ubuntu**

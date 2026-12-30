@@ -134,7 +134,7 @@ Instale o Pontella nos **dois** computadores. Baixe os pacotes para Windows, Ubu
 **macOS 14 ou posterior, Apple Silicon:** baixe o [DMG](https://github.com/paell0/pontella/releases/latest) ou [compile você mesmo](../macos.md#build-and-test). Abra-o, arraste **Pontella** para **Aplicativos**, ejete a imagem e abra o aplicativo. Permita o acesso à rede local e conexões de entrada em uma rede confiável. O aplicativo ainda não é assinado pela Apple, então o macOS bloqueará a primeira abertura: autorize-a em **Ajustes do Sistema → Privacidade e Segurança**.
 
 - Para controlar outro computador a partir do Mac, escolha **Emprestar os meus**. Pressione **Control + Option + Esc** para voltar ao Mac.
-- Para controlar o Mac a partir de outro computador, abra **Permissões do Mac**, clique em **Permitir gravação da tela** e **Permitir acessibilidade**, reabra o Pontella e escolha **Duplicar** ou **Estender**.
+- Para controlar o Mac a partir de outro computador, abra **Permissões do Mac**, clique em **Permitir gravação da tela** e **Permitir acessibilidade**, reabra o Pontella e escolha **Duplicar** ou **Estender**. Se você não puder alterar essas permissões, [ainda funciona, mas só para ver](../macos.md#without-an-administrator).
 - O Mac reproduz o som do sistema localmente enquanto o envia ao outro computador. A câmera remota abre em uma janela que você pode capturar no OBS.
 
 **Ubuntu**

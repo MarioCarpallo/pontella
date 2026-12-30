@@ -134,7 +134,7 @@ Installez Pontella sur les **deux** ordinateurs. Téléchargez les paquets pour 
 **macOS 14 ou ultérieur, Apple Silicon :** téléchargez le [DMG](https://github.com/paell0/pontella/releases/latest) ou [compilez-le vous-même](../macos.md#build-and-test). Ouvrez-le, glissez **Pontella** dans **Applications**, éjectez l’image disque et ouvrez l’application. Autorisez l’accès au réseau local et les connexions entrantes sur un réseau de confiance. L’application n’est pas encore signée par Apple, macOS bloquera donc le premier lancement : autorisez-la dans **Réglages Système → Confidentialité et sécurité**.
 
 - Pour contrôler un autre ordinateur depuis le Mac, choisissez **Lui prêter les miens**. Appuyez sur **Control + Option + Esc** pour revenir au Mac.
-- Pour contrôler le Mac depuis un autre ordinateur, ouvrez **Autorisations du Mac**, cliquez sur **Autoriser l’enregistrement de l’écran** et **Autoriser l’accessibilité**, relancez Pontella et choisissez **Dupliquer** ou **Étendre**.
+- Pour contrôler le Mac depuis un autre ordinateur, ouvrez **Autorisations du Mac**, cliquez sur **Autoriser l’enregistrement de l’écran** et **Autoriser l’accessibilité**, relancez Pontella et choisissez **Dupliquer** ou **Étendre**. Si vous ne pouvez pas modifier ces autorisations, [cela fonctionne quand même, en affichage seul](../macos.md#without-an-administrator).
 - Le Mac joue le son du système localement tout en l’envoyant à l’autre ordinateur. La caméra distante s’ouvre dans une fenêtre que vous pouvez capturer dans OBS.
 
 **Ubuntu**

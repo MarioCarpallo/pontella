@@ -21,18 +21,38 @@ The app is not signed by Apple yet, so macOS blocks the first launch of a downlo
    | Goal | Option on the Mac | Permissions |
    |---|---|---|
    | See and control the other computer from the Mac | **Lend it mine** | Local Network. Camera and microphone are requested when needed. |
-   | See and control the Mac from the other computer | **Use its monitors** | Local Network, Screen Recording and Accessibility. |
+   | See and control the Mac from the other computer | **Use its monitors** | Local Network, Screen Recording and Accessibility. [Without the last two](#without-an-administrator), it only sees the Mac. |
 
 4. Start with **Mirror**. Click **Connect now** and accept on the computer that receives the request. Leave automatic connection unchecked if you prefer to confirm every session.
 5. If the Mac lends its monitors, press **Control + Option + Esc** to return to the Mac. Both Control keys also work if the keyboard has them. **Switch to…** resumes the remote view. Switching applications releases local control. **Disconnect** or closing the main window ends the session.
 
 ### When the other computer controls the Mac
 
-Open **Mac permissions** on the home screen or in the **Help** menu. If a permission is missing, Pontella also opens this panel when you click **Connect now** or **Accept** to share your Mac. Allow **Screen & System Audio Recording** and **Accessibility** for Pontella in **System Settings → Privacy & Security**. Quit the app completely, reopen it and connect again. Setting names vary between macOS versions.
+Open **Mac permissions** on the home screen or in the **Help** menu. If a permission is missing, Pontella also opens this panel when you click **Connect now** or **Accept** to share your Mac. If you can’t change them, see [Without an administrator](#without-an-administrator). Allow **Screen & System Audio Recording** and **Accessibility** for Pontella in **System Settings → Privacy & Security**. Quit the app completely, reopen it and connect again. Setting names vary between macOS versions.
 
 Mirroring shares the visible content of the selected screens, including notifications. System audio is also sent to the other computer and keeps playing on the Mac. In the session window you can turn mouse, keyboard and clipboard off separately. Local keyboard and mouse input takes priority for three seconds after use. Some system shortcuts and protected screens may remain outside remote control.
 
 **Extend** and **Mirror and extend** create temporary displays with CoreGraphics. The protocol supports up to four displays. Each Mac virtual display supports at most 16,777,216 pixels. If a display does not appear, lower the resolution on the computer lending its monitors or choose **Mirror**.
+
+### Without an administrator
+
+Screen Recording and Accessibility need an administrator on many managed Macs. Without them:
+
+- **Lend it mine** works the same.
+- **Use its monitors** works, but macOS asks which screen to share every time, and without Accessibility the other computer sees the Mac without controlling it. The clipboard still works.
+
+1. Choose **Continue without them** in **Mac permissions**. That panel also opens the first time you click **Connect now** or **Accept**. Pontella remembers it.
+2. When a session starts, choose the screen in the macOS dialog. With **Extend**, the new display can't be seen on the Mac: Pontella puts the pointer on it and tells you, so one click is enough. If the other computer lends several monitors, macOS asks for them one after another.
+
+If the connection drops, macOS asks again. If nobody answers within two minutes, the session ends. The Mac's sound may not be heard on the other computer: that depends on what macOS includes with the screen you chose.
+
+To install Pontella only for you, copy it to the **Applications** folder inside your home folder. macOS blocks a downloaded copy the first time, because Apple hasn't signed it, and on some Macs only an administrator can allow it. One [built on your own Mac](#build-and-test) isn't blocked, and once Xcode Command Line Tools are installed, building it needs no administrator:
+
+```bash
+mkdir -p ~/Applications && ditto dist/<version>/Pontella.app ~/Applications/Pontella.app
+```
+
+If the Mac's firewall blocks incoming connections, always connect from the Mac, with **Pair by IP** the first time.
 
 ### Camera and clipboard
 

@@ -20,7 +20,7 @@ Al conectar se elige el modo, que se recuerda para cada equipo:
 | `src/bothctrl.c` | `pontella-dosctrl`: en Linux, avisa de los dos Ctrl a la vez para ir al otro equipo, y de que se está usando el ratón o el teclado de aquí |
 | `src/local_input_*.cpp` | En quien usa: avisa de que su dueño ha tocado su ratón o su teclado, para que mande él |
 | `src/display.*` | quien presta: descomprime con FFmpeg en un hilo por monitor y dibuja con OpenGL en Linux y Windows |
-| `src/macos/` | entrada con AppKit, pantallas y vídeo con ScreenCaptureKit y VideoToolbox, cámara con AVFoundation, sonido con AudioToolbox y portapapeles con NSPasteboard |
+| `src/macos/` | entrada con AppKit, elección de pantalla sin permisos (`picker.mm`), pantallas y vídeo con ScreenCaptureKit y VideoToolbox, cámara con AVFoundation, sonido con AudioToolbox y portapapeles con NSPasteboard |
 | `src/target*` | quien usa: pantallas virtuales o réplica de las suyas, vídeo, teclado y ratón (`_kwin`, `_gnome` y `_win`) |
 | `src/service_win.*`, `src/virtual_displays_win.*` | Windows: `pontella-pantallas`, el servicio que crea los monitores virtuales, y cómo se le piden |
 | `src/video_win.*` | Windows: copia lo que se ve en un monitor y lo comprime |

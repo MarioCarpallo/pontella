@@ -134,7 +134,7 @@ Installiere Pontella auf **beiden** Computern. Die Pakete für Windows, Ubuntu 2
 **macOS 14 oder neuer, Apple Silicon:** Lade das [DMG](https://github.com/paell0/pontella/releases/latest) herunter oder [baue es selbst](../macos.md#build-and-test). Öffne es, ziehe **Pontella** in den Ordner **Programme**, wirf das Disk Image aus und starte die App. Erlaube in einem vertrauenswürdigen Netz den Zugriff auf das lokale Netzwerk und eingehende Verbindungen. Die App ist noch nicht von Apple signiert, deshalb blockiert macOS den ersten Start: Gib sie unter **Systemeinstellungen → Datenschutz & Sicherheit** frei.
 
 - Um einen anderen Computer vom Mac aus zu bedienen, wähle **Meine verleihen**. Mit **Control + Option + Esc** kehrst du zum Mac zurück.
-- Um den Mac von einem anderen Computer aus zu bedienen, öffne **Mac-Berechtigungen**, klicke auf **Bildschirmaufnahme erlauben** und **Bedienungshilfen erlauben**, starte Pontella neu und wähle **Spiegeln** oder **Erweitern**.
+- Um den Mac von einem anderen Computer aus zu bedienen, öffne **Mac-Berechtigungen**, klicke auf **Bildschirmaufnahme erlauben** und **Bedienungshilfen erlauben**, starte Pontella neu und wähle **Spiegeln** oder **Erweitern**. Wenn du diese Berechtigungen nicht ändern kannst, [funktioniert es trotzdem, aber nur zum Ansehen](../macos.md#without-an-administrator).
 - Der Mac gibt Systemton weiter lokal wieder und sendet ihn an den anderen Computer. Die Kamera des anderen Computers öffnet sich in einem Fenster, das du in OBS aufnehmen kannst.
 
 **Ubuntu**

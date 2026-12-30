@@ -134,7 +134,7 @@ Instala Pontella en **los dos** equipos. Descarga la 0.3.2 para [Windows](https:
 **macOS 14 o posterior, Apple Silicon:** descarga el [DMG](https://github.com/paell0/pontella/releases/download/v0.3.2/Pontella-0.3.2-macOS-arm64.dmg) o [compílalo tú](../macos.md#build-and-test). Ábrelo, arrastra **Pontella** a **Aplicaciones**, expulsa la imagen de disco y abre la aplicación. Permite la red local y las conexiones entrantes en una red de confianza. Todavía no va firmado por Apple, así que macOS bloqueará la primera apertura: autorízala en **Ajustes del Sistema → Privacidad y seguridad**.
 
 - Para manejar el otro equipo desde el Mac, elige **Prestarle los míos**. Pulsa **Control + Opción + Esc** para volver al Mac y **Pasar a…** para retomar la sesión.
-- Para manejar el Mac desde otro equipo, abre **Permisos del Mac**, autoriza Grabación de pantalla y Accesibilidad, cierra Pontella y vuelve a abrirla. Elige **Usar sus monitores** y **Replicar** o **Extender**.
+- Para manejar el Mac desde otro equipo, abre **Permisos del Mac**, autoriza Grabación de pantalla y Accesibilidad, cierra Pontella y vuelve a abrirla. Elige **Usar sus monitores** y **Replicar** o **Extender**. Si no puedes cambiar esos permisos, [también funciona, pero solo para ver](../macos.md#without-an-administrator).
 - El sonido del Mac se sigue oyendo mientras se envía al otro equipo. La cámara remota se abre en una ventana que puedes capturar desde OBS.
 
 **Ubuntu**

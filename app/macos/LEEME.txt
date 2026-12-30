@@ -12,7 +12,9 @@ Control + Opción + Esc para volver al Mac.
 
 Usar sus monitores: el otro equipo ve y controla este Mac. Antes de conectar,
 abre Permisos del Mac, autoriza Grabación de pantalla y Accesibilidad y vuelve
-a abrir Pontella. La cámara remota se ve en una ventana.
+a abrir Pontella. Si no puedes cambiar esos permisos, elige Continuar sin
+ellos: macOS te preguntará qué pantalla compartir y el otro equipo verá el Mac
+sin controlarlo. La cámara remota se ve en una ventana.
 
 Se comparte el portapapeles al conectar. Puedes desactivarlo en la sesión.
 
@@ -32,6 +34,8 @@ Press Control + Option + Esc to return to the Mac.
 
 Using the other computer's monitors lets it see and control this Mac. Open
 Mac permissions, grant Screen Recording and Accessibility, then quit and
-reopen Pontella. The remote camera opens in a viewer window.
+reopen Pontella. If you can't change them, choose Continue without them: macOS
+will ask which screen to share, and the other computer will see the Mac
+without controlling it. The remote camera opens in a viewer window.
 
 The clipboard is shared on connection. You can turn it off during the session.

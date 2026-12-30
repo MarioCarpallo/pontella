@@ -4,6 +4,10 @@ Notable changes to Pontella, following [Keep a Changelog](https://keepachangelog
 
 ## [Unreleased]
 
+### Added
+
+- On the Mac, you can use another computer's monitors without the Screen Recording and Accessibility permissions, which often need an administrator. macOS asks which screen to share each time, and without Accessibility the other computer sees the Mac but doesn't control it.
+
 ## [0.3.2] - 2026-12-30
 
 It still connects to 0.3.1, 0.3.0 and 0.2.x.

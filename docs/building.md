@@ -113,7 +113,7 @@ By default the tests only use 127.0.0.1 and temporary folders. On Windows, add `
 | `PONTELLA_ALL=fake` | Simulated camera, microphone and speakers |
 | `PONTELLA_VIRTUAL_MAC=1` | Opt into [temporary-display tests](macos.md#build-and-test) under Cocoa. Run `tests-mac virtualScreen mirrorVirtualScreen`, then `tests macVirtualSession` |
 
-On macOS, `tests-mac` covers the video encoder, decoder, audio conversion, synthetic input, a private pasteboard and the camera viewer. `tests macPermissions macReceiver` exercises the permission prompts and session controls with simulated devices. For a local app smoke test, `PONTELLA_LOOPBACK=1` with `--dir <temporary-directory> --port 0` binds the listener to localhost and disables LAN announcements.
+On macOS, `tests-mac` covers the video encoder, decoder, audio conversion, synthetic input, a private pasteboard and the camera viewer. `tests macPermissions macWithoutPermissions macReceiver` exercises the permission prompts and session controls with simulated devices. For a local app smoke test, `PONTELLA_LOOPBACK=1` with `--dir <temporary-directory> --port 0` binds the listener to localhost and disables LAN announcements.
 
 > [!WARNING]
 > `PONTELLA_ALL=1` turns on the real camera and microphone and changes your clipboard, which it restores at the end. `PONTELLA_VISIBLE=seconds tests visible` takes over your screens, keyboard and mouse. Use a virtual machine.
@@ -135,7 +135,7 @@ Pontella uses the first language in your system's list that it knows, or English
 | `src/session.*` | What is shared while connected |
 | `src/capture*` | Lending side: keyboard, mouse and monitor list |
 | `src/display.*` | Lending side: one FFmpeg decoder thread per monitor, OpenGL on Windows and Linux |
-| `src/macos/` | AppKit input, ScreenCaptureKit, VideoToolbox, AVFoundation, AudioToolbox, NSPasteboard and temporary displays |
+| `src/macos/` | AppKit input, ScreenCaptureKit, the macOS screen picker (`picker.mm`), VideoToolbox, AVFoundation, AudioToolbox, NSPasteboard and temporary displays |
 | `src/target*` | Using side: virtual or mirrored displays, video, keyboard and mouse (`_kwin`, `_gnome`, `_win`) |
 | `src/video_linux.*`, `src/video_win.*` | Getting each display's picture and compressing it |
 | `src/service_win.*`, `src/virtual_displays_win.*` | `pontella-pantallas`, the Windows service that creates virtual monitors |

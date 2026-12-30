@@ -134,7 +134,7 @@ Windows、Linux 和 macOS 可任意组合。无需账号，无需云服务，无
 **macOS 14 及以上，Apple Silicon：** 请下载 [DMG](https://github.com/paell0/pontella/releases/latest)，或[自行构建](../macos.md#build-and-test)。打开后，将 **Pontella** 拖入 **应用程序**，推出磁盘映像并打开应用。请在可信网络中允许访问本地网络和接受传入连接。应用尚未经过 Apple 签名，macOS 会阻止首次打开，请在 **系统设置 → 隐私与安全性** 中允许打开。
 
 - 要从 Mac 控制另一台电脑，请选择 **借出我的显示器**，按 **Control + Option + Esc** 返回 Mac。
-- 要从另一台电脑控制 Mac，请打开 **Mac 权限**，点击 **允许屏幕录制** 和 **允许辅助功能**，重新打开 Pontella，然后选择 **镜像** 或 **扩展**。
+- 要从另一台电脑控制 Mac，请打开 **Mac 权限**，点击 **允许屏幕录制** 和 **允许辅助功能**，重新打开 Pontella，然后选择 **镜像** 或 **扩展**。如果无法更改这些权限，[仍可使用，但只能查看](../macos.md#without-an-administrator)。
 - Mac 会在本地播放系统声音，同时将其发送到另一台电脑。远程摄像头在窗口中显示，可在 OBS 中捕获。
 
 **Ubuntu**
