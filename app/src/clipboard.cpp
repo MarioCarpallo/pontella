@@ -18,6 +18,7 @@
 #endif
 
 static const QString Marker = QStringLiteral("application/x-pontella");
+static const QString PrivateRevision = QStringLiteral("application/x-pontella-private-revision");
 // What password managers set so entries stay out of clipboard history
 static const QString KdeSecretMime = QStringLiteral("x-kde-passwordManagerHint");
 static QString winMime(const char *n) { return QStringLiteral("application/x-qt-windows-mime;value=\"%1\"").arg(QLatin1String(n)); }
@@ -143,7 +144,21 @@ bool Clipboard::isNew(const QByteArray &h)
 void Clipboard::sendMime(const QMimeData *m)
 {
     const bool resendNow = std::exchange(m_resend, false);
-    if (!m || m->hasFormat(Marker)) return; // placed by Pontella
+    if (!m || m->hasFormat(Marker)) return; // empty or placed by Pontella
+    if (m->data(KdeSecretMime) == "secret" && !m->hasText() && !m->hasImage() && !m->hasUrls() && !m->hasFormat("image/png")) {
+        // The backend saw a concealed item without exposing its contents. It still supersedes older content,
+        // including incoming files, but there is nothing to send.
+        const QByteArray revision = m->data(PrivateRevision);
+        if (!revision.isEmpty() && revision == m_privateRevision) return; // same item read again on reconnect
+        m_privateRevision = revision;
+        ++m_seq;
+        ++m_changes;
+        m_lastHash.clear();
+        m_filesHash.clear();
+        m_mutedHash.clear();
+        Q_EMIT otherContent();
+        return;
+    }
     const auto urls = m->hasUrls() ? m->urls() : QList<QUrl>();
     QStringList paths;
     QCryptographicHash h(QCryptographicHash::Sha256);
