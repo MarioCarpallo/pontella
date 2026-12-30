@@ -49,11 +49,10 @@ static int runPontella(QApplication &a)
         out << Strings::tr("encryption: ") << (QSslSocket::supportsSsl() ? QSslSocket::activeBackend() + ", " + QSslSocket::sslLibraryVersionString() : Strings::tr("no")) << "\n" << Strings::tr("lend monitors: ") << (Capture::available() ? Strings::tr("yes") : Strings::tr("no"));
         const bool canUse = Target::available();
 #ifdef Q_OS_MACOS
-        const auto status = [](bool on) { return on ? Strings::tr("yes") : Strings::tr("no"); };
-        const bool recording = Mac::canRecord(), control = Mac::canControl();
-        out << "\n" << Strings::tr("use another one's: ") << status(canUse && recording && control)
-            << "\n" << Strings::tr("screen recording: ") << status(recording)
-            << "\n" << Strings::tr("accessibility: ") << status(control) << Qt::endl;
+        const auto yes = Strings::tr("yes");
+        out << "\n" << Strings::tr("use another one's: ") << (canUse ? yes : Strings::tr("no"))
+            << "\n" << Strings::tr("screen recording: ") << (Mac::canRecord() ? yes : Strings::tr("no, macOS will ask which screen to share each time"))
+            << "\n" << Strings::tr("accessibility: ") << (Mac::canControl() ? yes : Strings::tr("no, the other computer will see this one but not control it")) << Qt::endl;
 #else
         out << "\n" << Strings::tr("use another one's: ") << (!canUse ? Strings::tr("no") : Target::create(self.dir())->hasPermission() ? Strings::tr("yes") : Strings::tr("system permission missing: it has to be installed, not just opened")) << Qt::endl;
 #endif
@@ -89,7 +88,7 @@ static int runPontella(QApplication &a)
     }
     if (parts.hidden) parts.capture = [] { return std::make_unique<NullCapture>(); };
 #ifdef Q_OS_MACOS
-    if (parts.hidden) parts.target = [] { return Mac::targetWithoutInput(); };
+    parts.target = [&self, hidden = parts.hidden] { return hidden ? Mac::targetWithoutInput() : Mac::target(self.withoutPermissions()); };
 #endif
     std::unique_ptr<Updater> updater;
     const auto package = parts.hidden ? QString() : Updater::installedPackage();

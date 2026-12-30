@@ -313,7 +313,7 @@ protected:
                 if (checked) p.drawEllipse(m.center(), 3.5, 3.5);
             }
         }
-        p.setPen(checked || m_indicator ? c.text : c.muted);
+        p.setPen((checked || m_indicator) && (this->isEnabled() || !isCheck) ? c.text : c.muted);
         p.drawText(m_indicator ? this->rect().adjusted(LeftPad, 0, -8, 0) : this->rect().adjusted(8, 0, -8, 0), Qt::AlignVCenter | Qt::TextWordWrap | (m_indicator ? Qt::AlignLeft : Qt::AlignHCenter), this->text());
     }
 private:
@@ -580,7 +580,7 @@ void Window::buildMenu()
     help->setFont(bar->font());
 #ifdef Q_OS_MACOS
     if (!m_parts.hidden) {
-        auto *permissions = help->addAction(tr("Mac permissions"), this, &Window::showMacPermissions);
+        auto *permissions = help->addAction(tr("Mac permissions"), this, [this] { showMacPermissions(); });
         connect(m_pages, &QStackedWidget::currentChanged, permissions, [permissions](int page) {
             permissions->setEnabled(page == Home || page == Setup);
         });
@@ -640,16 +640,29 @@ void Window::closeEvent(QCloseEvent *e)
     QWidget::closeEvent(e);
 }
 
-bool Window::checkMacPermissions(Role role)
+bool Window::checkMacPermissions(Role role, std::function<void()> goOn)
 {
-    if (role != Role::Use || !m_queryPermissions) return true;
-    const auto [screen, control] = m_queryPermissions();
-    if (screen && control) return true;
-    showMacPermissions();
+    if (role != Role::Use) return true;
+    const auto [screen, control] = permissions();
+    if (screen && control) {
+        if (m_self->withoutPermissions()) m_self->setWithoutPermissions(false); // if they are lost again, ask again
+        return true;
+    }
+    if (m_self->withoutPermissions()) return true;
+    showMacPermissions(std::move(goOn));
     return false;
 }
 
-void Window::showMacPermissions()
+QString Window::macRequestText() const
+{
+    const auto [screen, control] = permissions();
+    QString t = control ? tr("The other computer will be able to control your Mac with its keyboard and mouse. Your display, audio and clipboard will be shared.")
+                        : tr("The other computer will see your Mac but not control it, because Accessibility isn’t allowed. Your display, audio and clipboard will be shared.");
+    if (!screen) t += tr(" Without Screen Recording, macOS will ask which screen to share, and your Mac’s sound may not be heard on the other computer.");
+    return t;
+}
+
+void Window::showMacPermissions(std::function<void()> goOn)
 {
     auto *d = new QDialog(this);
     d->setAttribute(Qt::WA_DeleteOnClose);
@@ -677,6 +690,21 @@ void Window::showMacPermissions()
     });
     refresh();
     v->addWidget(new Label(tr("Quit and reopen Pontella after changing permissions."), 13, false, &Colors::muted));
+    if (const auto [recording, access] = m_queryPermissions(); !recording || !access) {
+        QString t = tr("Can’t change them on this Mac? You can still share your screen.");
+        if (!recording) t += tr(" Without Screen Recording, macOS will ask which screen to share, and your Mac’s sound may not be heard on the other computer.");
+        if (!access) t += tr(" Without Accessibility, the other computer will see your Mac but not control it.");
+        v->addWidget(new Label(t, 14, false, &Colors::muted));
+        if (!m_self->withoutPermissions()) {
+            auto *without = new Button(tr("Continue without them"));
+            v->addWidget(without);
+            connect(without, &QPushButton::clicked, d, [this, d, goOn = std::move(goOn)] {
+                m_self->setWithoutPermissions(true);
+                d->accept();
+                if (goOn) goOn();
+            });
+        }
+    }
     v->addWidget(new Label(tr("Lend your Mac’s monitors"), 16, true));
     v->addWidget(new Label(tr("Press Control + Option + Esc to return to your Mac. Camera and microphone access will be requested when needed."), 14, false, &Colors::muted));
     auto *done = new Button(tr("Close"), Button::Primary);
@@ -704,8 +732,15 @@ void Window::buildHome()
 #ifdef Q_OS_MACOS
     if (!m_parts.hidden) {
         m_queryPermissions = [] { return MacPermissions{Mac::canRecord(), Mac::canControl()}; };
+        // What is on screen depends on them, and the user may be back from System Settings.
+        connect(qGuiApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState s) {
+            if (s != Qt::ApplicationActive) return;
+            const auto *e = m_net->link();
+            if (m_pages->currentIndex() == Setup) refreshDesk();
+            else if (m_pages->currentIndex() == Message && m_kind == Kind::Request && e && e->role() == Role::Use) m_msgText->setText(macRequestText());
+        });
         h->topLayout->addWidget(m_permissionsBtn = new Button(tr("Mac permissions")));
-        connect(m_permissionsBtn, &QPushButton::clicked, this, &Window::showMacPermissions);
+        connect(m_permissionsBtn, &QPushButton::clicked, this, [this] { showMacPermissions(); });
     }
 #endif
     auto *vc = boxLayout(m_camBox = new QWidget, QBoxLayout::TopToBottom, 6);
@@ -1271,7 +1306,7 @@ void Window::promptRequest()
         text = lending ? tr("Also this computer's keyboard, mouse, camera, sound and clipboard.") : tr("Also its keyboard and mouse, which will control this computer, and its camera, sound and clipboard.");
     }
 #ifdef Q_OS_MACOS
-    if (!lending) text = tr("The other computer will be able to control your Mac with its keyboard and mouse. Your display, audio and clipboard will be shared.");
+    if (!lending) text = macRequestText();
     else text = tr("You’ll share your displays, keyboard, mouse, audio and clipboard. The other computer can also request access to your camera and microphone.");
 #endif
     showMessage(Kind::Request, title.arg(m_dialingName), text, tr("Accept"), tr("Decline"), peerSystem());
@@ -1283,7 +1318,15 @@ void Window::promptRequest()
         if (!e) return;
 #ifdef Q_OS_MACOS
         // Check before accepting or remembering the peer's request.
-        if (!checkMacPermissions(e->role())) { m_rememberCheck->setChecked(false); return; }
+        const bool remember = m_rememberCheck->isChecked();
+        const auto goOn = [this, e = QPointer(e), remember] {
+            // Only for this same request: meanwhile it may have been cancelled, and another one received.
+            if (!e || m_net->link() != e || e->phase() != Link::Phase::Request) return;
+            m_rememberCheck->setChecked(remember);
+            const auto yes = m_onYes; // opening the session clears it
+            yes();
+        };
+        if (!checkMacPermissions(e->role(), goOn)) { m_rememberCheck->setChecked(false); return; }
 #endif
         if (const auto *q = m_self->peer(e->peer().fingerprint); q && m_rememberCheck->isChecked()) { auto c = *q; c.autoAccept[int(e->role())] = true; m_self->save(c); }
         e->reply(true);
@@ -1337,6 +1380,9 @@ void Window::refreshDesk()
     m_lastUsed->setVisible(q->role == toText(role) && q->mode == mode);
     m_desk->showPreview(m_self->name(), q->name, role, mode, int(local));
     QString t = lending ? tr("You work on %1 from here, with your keyboard and mouse. ").arg(n) : tr("The keyboard and mouse of %1 control this computer. ").arg(n);
+#ifdef Q_OS_MACOS
+    if (!lending && !permissions().control) t = tr("%1 sees this Mac but doesn’t control it, because Accessibility isn’t allowed. ").arg(n);
+#endif
     if (mode == Mode::Extend) t += lending ? tr("Your monitors become new displays for %1.").arg(n) : tr("Its monitors become new displays for this computer.");
     else if (mode == Mode::Mirror) t += lending ? tr("Here you see and control the same screen %1 already has.").arg(n) : tr("Its monitors show the same as this computer's screen.");
     else if (lending && local == 1) t += tr("You only have one monitor: it shows the screen of %1 and there is none left to extend it.").arg(n);
@@ -1345,6 +1391,7 @@ void Window::refreshDesk()
     if (!m_parts.hidden) {
         t += lending ? tr(" You’ll also share your audio and clipboard. The other computer can request access to your camera and microphone.")
                      : tr(" You also share your Mac’s audio and clipboard.");
+        if (!lending && !permissions().screen) t += tr(" Without Screen Recording, macOS will ask which screen to share, and your Mac’s sound may not be heard on the other computer.");
     }
 #endif
     m_explain->setText(t);
@@ -1357,7 +1404,7 @@ void Window::dialPeer(const QByteArray &fingerprint, Role role, Mode mode)
     const auto *q = m_self->peer(fingerprint);
     if (!q || m_net->link()) return;
 #ifdef Q_OS_MACOS
-    if (!checkMacPermissions(role)) return;
+    if (!checkMacPermissions(role, [this, fingerprint, role, mode] { dialPeer(fingerprint, role, mode); })) return;
 #endif
     m_lastPeer = fingerprint;
     m_lastRole = role;
@@ -1507,11 +1554,14 @@ void Window::refreshConnected()
 #endif
     m_controlLabel->setText(lending ? remote ? tr("Your keyboard and mouse are controlling %1.").arg(peer) : tr("Your keyboard and mouse are controlling this computer.")
         : remote ? tr("The keyboard and mouse of %1 are controlling this computer.").arg(peer) : tr("The keyboard and mouse of %1 are now on their own computer.").arg(peer));
-    if (!lending && m_session->localInputActive()) m_controlLabel->setText(tr("You're in control: the other computer can't move anything."));
+    if (lending && remote && !m_session->peerAllowsMouse() && !m_session->peerAllowsKeyboard()) m_controlLabel->setText(tr("You see %1 but can’t control it right now.").arg(peer));
+    else if (remote && !m_session->canControl()) m_controlLabel->setText(tr("%1 sees this computer but can’t control it.").arg(peer));
+    else if (!lending && m_session->localInputActive()) m_controlLabel->setText(tr("You're in control: the other computer can't move anything."));
     m_controlBox->setVisible(n);
     m_controlTitle->setText(lending ? tr("What is sent to %1").arg(peer) : tr("What %1 can control here").arg(peer));
-    m_mouseCheck->setChecked(m_session->allowMouse());
-    m_keyboardCheck->setChecked(m_session->allowKeyboard());
+    m_mouseCheck->setChecked(m_session->allowMouse() && m_session->canControl());
+    m_keyboardCheck->setChecked(m_session->allowKeyboard() && m_session->canControl());
+    for (auto *c : {m_mouseCheck, m_keyboardCheck}) c->setEnabled(m_session->canControl());
     const bool clip = m_session->fileTransfer();
     m_clipCheck->setVisible(clip);
     m_clipCheck->setChecked(m_session->shareClipboard());
@@ -1520,6 +1570,7 @@ void Window::refreshConnected()
     const bool noMouse = lending && !m_session->peerAllowsMouse(), noKey = lending && !m_session->peerAllowsKeyboard();
     m_controlNote->setText(noMouse && noKey ? tr("Right now %1 won't let you use your mouse or keyboard there.").arg(peer) : noMouse ? tr("Right now %1 won't let you use your mouse there.").arg(peer) : noKey ? tr("Right now %1 won't let you use your keyboard there.").arg(peer)
         : lending ? tr("The monitors stay lent even if you turn these off.")
+        : !m_session->canControl() ? tr("macOS doesn’t let Pontella use the mouse and keyboard here. To allow it, disconnect, allow Accessibility in Mac permissions, and quit and reopen Pontella.")
         : m_session->watchesLocalInput() ? tr("Your mouse and keyboard come first: when you use them, the other computer can't move anything until 3 seconds have passed.") : tr("You keep the monitors even if you turn these off."));
     const bool entered = m_pages->currentIndex() != Connected;
     m_pages->setCurrentIndex(Connected);

@@ -279,8 +279,16 @@
         <translation>запись экрана: </translation>
     </message>
     <message>
+        <source>no, macOS will ask which screen to share each time</source>
+        <translation>нет, macOS будет каждый раз спрашивать, какой экран показать</translation>
+    </message>
+    <message>
         <source>accessibility: </source>
         <translation>универсальный доступ: </translation>
+    </message>
+    <message>
+        <source>no, the other computer will see this one but not control it</source>
+        <translation>нет, другой компьютер будет видеть этот, но не сможет им управлять</translation>
     </message>
     <message>
         <source>system permission missing: it has to be installed, not just opened</source>
@@ -340,6 +348,26 @@
     <message>
         <source>The requested display is unavailable. Try mirroring.</source>
         <translation>Запрошенный монитор недоступен. Попробуйте дублирование экрана.</translation>
+    </message>
+    <message>
+        <source>macOS couldn’t ask which screen to share. An administrator can allow Screen Recording in Mac permissions.</source>
+        <translation>macOS не удалось спросить, какой экран показать. Администратор может разрешить запись экрана в разделе «Разрешения Mac».</translation>
+    </message>
+    <message>
+        <source>No screen was chosen in the macOS dialog, so there is nothing to show on the other computer.</source>
+        <translation>В окне macOS не выбран экран, поэтому на другом компьютере нечего показать.</translation>
+    </message>
+    <message>
+        <source>The screen chosen in the macOS dialog wasn’t the one to show on the other computer. Connect again to try once more.</source>
+        <translation>В окне macOS выбран не тот экран, который нужно показать на другом компьютере. Подключитесь снова, чтобы повторить попытку.</translation>
+    </message>
+    <message>
+        <source>macOS is asking which screen to share. Choose “%1”: you can’t see it from here, but the pointer is already on it, so one click is enough.</source>
+        <translation>macOS спрашивает, какой экран показать. Выберите «%1»: отсюда его не видно, но указатель уже на нём, поэтому достаточно одного щелчка.</translation>
+    </message>
+    <message>
+        <source>macOS is asking which screen to share. Choose this one.</source>
+        <translation>macOS спрашивает, какой экран показать. Выберите этот.</translation>
     </message>
 </context>
 <context>
@@ -906,6 +934,26 @@
         <translation>Другой компьютер сможет управлять вашим Mac с помощью своей клавиатуры и мыши. Вы предоставите доступ к экрану, звуку и буферу обмена.</translation>
     </message>
     <message>
+        <source>The other computer will see your Mac but not control it, because Accessibility isn’t allowed. Your display, audio and clipboard will be shared.</source>
+        <translation>Другой компьютер будет видеть ваш Mac, но не сможет им управлять, потому что универсальный доступ не разрешён. Вы предоставите доступ к экрану, звуку и буферу обмена.</translation>
+    </message>
+    <message>
+        <source> Without Screen Recording, macOS will ask which screen to share, and your Mac’s sound may not be heard on the other computer.</source>
+        <translation> Без разрешения на запись экрана macOS спросит, какой экран показать, а звук вашего Mac может быть не слышен на другом компьютере.</translation>
+    </message>
+    <message>
+        <source>Can’t change them on this Mac? You can still share your screen.</source>
+        <translation>Не можете изменить их на этом Mac? Экран всё равно можно показать.</translation>
+    </message>
+    <message>
+        <source> Without Accessibility, the other computer will see your Mac but not control it.</source>
+        <translation> Без универсального доступа другой компьютер будет видеть ваш Mac, но не сможет им управлять.</translation>
+    </message>
+    <message>
+        <source>Continue without them</source>
+        <translation>Продолжить без них</translation>
+    </message>
+    <message>
         <source>You’ll share your displays, keyboard, mouse, audio and clipboard. The other computer can also request access to your camera and microphone.</source>
         <translation>Вы предоставите доступ к мониторам, клавиатуре, мыши, звуку и буферу обмена. Другой компьютер также сможет запросить доступ к камере и микрофону.</translation>
     </message>
@@ -932,6 +980,10 @@
     <message>
         <source>The keyboard and mouse of %1 control this computer. </source>
         <translation>Клавиатура и мышь %1 управляют этим компьютером. </translation>
+    </message>
+    <message>
+        <source>%1 sees this Mac but doesn’t control it, because Accessibility isn’t allowed. </source>
+        <translation>%1 видит этот Mac, но не управляет им, потому что универсальный доступ не разрешён. </translation>
     </message>
     <message>
         <source>Your monitors become new displays for %1.</source>
@@ -1206,6 +1258,14 @@
         <translation>Клавиатура и мышь %1 сейчас управляют своим компьютером.</translation>
     </message>
     <message>
+        <source>You see %1 but can’t control it right now.</source>
+        <translation>Вы видите %1, но сейчас не можете им управлять.</translation>
+    </message>
+    <message>
+        <source>%1 sees this computer but can’t control it.</source>
+        <translation>%1 видит этот компьютер, но не может им управлять.</translation>
+    </message>
+    <message>
         <source>You&apos;re in control: the other computer can&apos;t move anything.</source>
         <translation>Управление у вас: другой компьютер ничего не может сдвинуть.</translation>
     </message>
@@ -1240,6 +1300,10 @@
     <message>
         <source>The monitors stay lent even if you turn these off.</source>
         <translation>Мониторы по-прежнему будут предоставлены, даже если это отключить.</translation>
+    </message>
+    <message>
+        <source>macOS doesn’t let Pontella use the mouse and keyboard here. To allow it, disconnect, allow Accessibility in Mac permissions, and quit and reopen Pontella.</source>
+        <translation>macOS не позволяет Pontella использовать здесь мышь и клавиатуру. Чтобы разрешить это, отключитесь, разрешите универсальный доступ в разделе «Разрешения Mac», затем закройте Pontella и откройте снова.</translation>
     </message>
     <message>
         <source>Your mouse and keyboard come first: when you use them, the other computer can&apos;t move anything until 3 seconds have passed.</source>

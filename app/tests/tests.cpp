@@ -128,6 +128,9 @@ struct FakeTarget : Target {
     ClipboardBackend *clipboardBackend() override { return clip; }
     explicit FakeTarget(QStringList *h, bool s = false) : log(h), continuous(s) {}
     bool hasPermission() override { return true; }
+    bool control = true, asking = false;
+    bool canControl() const override { return control; }
+    bool isReady() const override { return !asking; }
     bool open(const QList<Monitor> &l, QString *e) override { *log << QString("open %1").arg(l.size()); for (const auto &m : l) *log << QString("%1 %2x%3 at %4").arg(m.name.isEmpty() ? "create" : m.name).arg(m.w).arg(m.h).arg(m.x); *e = "refused"; return l[0].w != 666; }
     void close() override { *log << "close"; }
     void startVideo(int n) override
@@ -1734,6 +1737,60 @@ private Q_SLOTS:
         user.net.closeLink();
         QTRY_VERIFY(!lender.net.link());
     }
+    // The system doesn't let the using side be controlled: the picture gets there, and both sides know
+    void viewOnly()
+    {
+        PeerSide lender, user;
+        pairPeers(lender, user);
+        QStringList log;
+        NullCapture *input = nullptr;
+        QPointer<FakeTarget> target;
+        std::unique_ptr<Session> sl, su;
+        Session::Parts pl, pu;
+        pl.monitors = [] { return QList<Monitor>{{0, 0, 640, 480}}; };
+        pl.capture = [&] { auto c = std::make_unique<NullCapture>(); input = c.get(); return c; };
+        pl.hidden = true;
+        pu.target = [&] { auto t = std::make_unique<FakeTarget>(&log); t->control = false; target = t.get(); return t; };
+        connect(&lender.net, &Network::opened, this, [&] { sl = std::make_unique<Session>(&lender.net, pl); });
+        connect(&user.net, &Network::opened, this, [&] { su = std::make_unique<Session>(&user.net, pu); });
+        lender.net.connectTo(user.self.fingerprint(), Role::Lend);
+        QTRY_VERIFY(user.requested);
+        user.net.link()->reply(true);
+        QTRY_VERIFY(sl && sl->remoteControl() && !sl->peerAllowsMouse() && !sl->peerAllowsKeyboard());
+        QVERIFY(!su->canControl() && su->allowMouse() && su->allowKeyboard() && sl->canControl());
+        // While its user is being asked what to show, nothing is shown yet
+        QSignalSpy changed(su.get(), &Session::changed);
+        target->asking = true;
+        QCOMPARE(su->monitorCount(), 0);
+        target->asking = false;
+        Q_EMIT target->ready();
+        QVERIFY(changed.size() == 1 && su->monitorCount() == 1);
+        const auto sendAll = [&] { Q_EMIT input->mouseMoved(1, 1); Q_EMIT input->mouseButton(272, true); Q_EMIT input->mouseButton(272, false); Q_EMIT input->keyEvent(30, true); Q_EMIT input->keyEvent(30, false); };
+        const QStringList all{"move 1 1", "button 272 1", "button 272 0", "key 30 1", "key 30 0"};
+        log.clear();
+        sendAll();
+        QTest::qWait(80);
+        QCOMPARE(log, QStringList());
+        // Allowed halfway through the session, and withdrawn with a key held down
+        target->control = true;
+        Q_EMIT target->canControlChanged();
+        QTRY_VERIFY(sl->peerAllowsMouse() && sl->peerAllowsKeyboard());
+        QTRY_COMPARE(log, QStringList({"control 1"}));
+        log.clear();
+        sendAll();
+        QTRY_COMPARE(log, all);
+        log.clear();
+        Q_EMIT input->keyEvent(42, true);
+        QTRY_COMPARE(log, QStringList({"key 42 1"}));
+        target->control = false;
+        Q_EMIT target->canControlChanged();
+        QCOMPARE(log, QStringList({"key 42 1", "key 42 0"}));
+        QTRY_VERIFY(!sl->peerAllowsMouse() && !sl->peerAllowsKeyboard());
+        // Refused by its user: the other one isn't told that the system can't do it
+        lender.reasons.clear();
+        Q_EMIT target->lost("none chosen", true);
+        QTRY_COMPARE(lender.reasons, QList{Link::CloseReason::Rejected});
+    }
     void unsupportedReported()
     {
         PeerSide a, b;
@@ -2563,6 +2620,101 @@ private Q_SLOTS:
         QTRY_VERIFY(!user.net.link() && !lender.net.link());
     }
 
+    // Someone who can't grant them goes on once, and isn't asked again.
+    void macWithoutPermissions()
+    {
+        PeerSide user, lender;
+        pairPeers(user, lender);
+        QStringList log;
+        Session::Parts parts;
+        parts.monitors = [] { return QList<Monitor>{{0, 0, 1280, 720, "test"}}; };
+        parts.target = [&] { auto t = std::make_unique<FakeTarget>(&log); t->control = false; return t; };
+        std::unique_ptr<Session> sl;
+        Session::Parts pl;
+        pl.monitors = parts.monitors;
+        pl.capture = [] { return std::make_unique<NullCapture>(); };
+        pl.hidden = true;
+        connect(&lender.net, &Network::opened, this, [&] { sl = std::make_unique<Session>(&lender.net, pl); });
+        connect(&lender.net, &Network::closed, this, [&] { sl.reset(); });
+        Window a(&user.self, &user.net, parts);
+        Window::MacPermissions status{false, false};
+        a.m_queryPermissions = [&] { return status; };
+        a.show();
+        const auto dialog = [&] { return a.findChild<QDialog *>("macPermissions"); };
+        const auto without = [&]() -> QPushButton * {
+            if (auto *d = dialog()) for (auto *b : d->findChildren<QPushButton *>()) if (b->text() == Window::tr("Continue without them")) return b;
+            return nullptr;
+        };
+        // From the menu it is only remembered: someone who connects without asking would find it closed otherwise
+        a.showMacPermissions();
+        QVERIFY(dialog() && without());
+        without()->click();
+        QTRY_VERIFY(!dialog());
+        QVERIFY(user.self.withoutPermissions() && !user.net.link());
+        a.showMacPermissions();
+        QVERIFY(dialog() && !without());
+        dialog()->reject();
+        QTRY_VERIFY(!dialog());
+        user.self.setWithoutPermissions(false);
+        // Going on answers the request that was on screen, never one that arrived later.
+        lender.net.connectTo(user.self.fingerprint(), Role::Lend, Mode::Mirror);
+        QTRY_VERIFY(user.requested && a.m_yesBtn->isEnabled());
+        // The request says what will happen, also after a visit to System Settings
+        QVERIFY(a.m_msgText->text().contains("Accessibility") && a.m_msgText->text().contains("Screen Recording"));
+        status = {true, true};
+        Q_EMIT qGuiApp->applicationStateChanged(Qt::ApplicationActive);
+        QVERIFY(!a.m_msgText->text().contains("Accessibility") && !a.m_msgText->text().contains("Screen Recording"));
+        status = {false, false};
+        a.m_yesBtn->click();
+        QVERIFY(without());
+        lender.net.closeLink();
+        QTRY_VERIFY(!user.net.link());
+        user.requested = false;
+        lender.net.connectTo(user.self.fingerprint(), Role::Lend, Mode::Mirror);
+        QTRY_VERIFY(user.requested && a.m_yesBtn->isEnabled());
+        without()->click();
+        QTRY_VERIFY(!dialog());
+        QTest::qWait(100);
+        QVERIFY(!a.m_session && user.net.link() && user.net.link()->phase() == Link::Phase::Request);
+        QVERIFY(user.self.withoutPermissions());
+        user.self.setWithoutPermissions(false);
+        a.m_rememberCheck->setChecked(true);
+        a.m_yesBtn->click();
+        QVERIFY(without() && !a.m_rememberCheck->isChecked());
+        without()->click();
+        QTRY_VERIFY(a.m_session && user.self.autoAccept(lender.self.fingerprint(), Role::Use));
+        QTRY_VERIFY(!dialog());
+        QTRY_VERIFY(a.m_mouseCheck->isVisible() && !a.m_mouseCheck->isEnabled() && !a.m_keyboardCheck->isEnabled());
+        QVERIFY(!a.m_mouseCheck->isChecked() && !a.m_keyboardCheck->isChecked() && a.m_session->allowMouse());
+        QCOMPARE(a.m_controlLabel->text(), Window::tr("%1 sees this computer but can’t control it.").arg(QStringLiteral("“%1”").arg(lender.self.name())));
+        user.net.closeLink();
+        QTRY_VERIFY(!a.m_session && !lender.net.link());
+        // From now on it connects straight away, and says so beforehand.
+        Identity reopened(user.dir.path());
+        QString error;
+        QVERIFY(reopened.prepare(&error) && reopened.withoutPermissions());
+        a.openSetup(lender.self.fingerprint());
+        QVERIFY(a.m_explain->text().contains("Accessibility"));
+        lender.requested = false;
+        a.m_connectBtn->click();
+        QTRY_VERIFY(lender.requested);
+        QVERIFY(!dialog());
+        user.net.closeLink();
+        QTRY_VERIFY(!lender.net.link());
+        // Granted later, there is nothing to go on without: if they are lost, it asks again.
+        status = {true, true};
+        QVERIFY(a.checkMacPermissions(Role::Use, {}) && !user.self.withoutPermissions());
+        a.showMacPermissions();
+        for (auto *l : dialog()->findChildren<QLabel *>()) QVERIFY(!l->text().contains("on this Mac?"));
+        dialog()->reject();
+        QTRY_VERIFY(!dialog());
+        status = {true, false};
+        QVERIFY(!a.checkMacPermissions(Role::Use, [] {}) && without());
+        for (auto *l : dialog()->findChildren<QLabel *>()) QVERIFY(!l->text().contains("will ask which screen"));
+        dialog()->reject();
+        QTRY_VERIFY(!dialog());
+    }
+
     void macReceiver_data()
     {
         QTest::addColumn<QString>("lang");
@@ -2988,6 +3140,7 @@ private Q_SLOTS:
         va.m_keyboardCheck->click();
         Q_EMIT local->used();
         QCOMPARE(va.m_controlLabel->text(), t("You're in control: the other computer can't move anything."));
+        QTRY_COMPARE(vb.m_controlLabel->text(), t("You see %1 but can’t control it right now.").arg(t("“%1”").arg(a.self.name())));
         snap(va, prefix + "5-use-local");
         QTRY_VERIFY(!va.m_session->localInputActive());
         QTRY_VERIFY(vb.m_session->peerAllowsMouse());

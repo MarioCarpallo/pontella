@@ -3,6 +3,7 @@
 #import <ScreenCaptureKit/ScreenCaptureKit.h>
 #include "target.h"
 #include "mac.h"
+#include "picker.h"
 #include "clipboard.h"
 #include "layout.h"
 #include "keys.h"
@@ -57,6 +58,7 @@ static void discardFrame(CVPixelBufferRef &last, bool &pending)
 @property(copy) void (^frame)(bool, QByteArray);
 @property(copy) void (^systemAudio)(QByteArray);
 @property(copy) void (^fail)(QString);
+@property(copy) void (^stopped)(NSError *);
 - (void)startVideo:(bool)on;
 - (void)setPaused:(bool)on;
 - (void)sendFrame;
@@ -135,7 +137,7 @@ static void discardFrame(CVPixelBufferRef &last, bool &pending)
 }
 - (void)stream:(SCStream *)s didStopWithError:(NSError *)error
 {
-    self.fail(QString::fromNSString(error.localizedDescription));
+    self.stopped(error);
 }
 - (void)stream:(SCStream *)s didOutputSampleBuffer:(CMSampleBufferRef)b ofType:(SCStreamOutputType)type
 {
@@ -184,8 +186,8 @@ class MacTarget final : public Target
 {
 public:
     using CursorQuery = std::function<QPointF()>;
-    explicit MacTarget(std::function<void(CGEventRef)> collect = {}, CursorQuery cursor = {})
-        : m_collect(std::move(collect)), m_cursor(std::move(cursor))
+    explicit MacTarget(Mac::Access access = {}, std::function<void(CGEventRef)> collect = {}, CursorQuery cursor = {})
+        : m_access(std::move(access)), m_collect(std::move(collect)), m_cursor(std::move(cursor))
     {
         m_repeat.setTimerType(Qt::PreciseTimer);
         connect(&m_repeat, &QTimer::timeout, this, [this] {
@@ -195,17 +197,27 @@ public:
             } else m_repeat.stop();
         });
         connect(&m_watchdog, &QTimer::timeout, this, [this] {
-            if (m_ready && !geometry()) Q_EMIT lost(Target::tr("A display was disconnected. Please reconnect."));
+            if (const bool on = m_access.control(); std::exchange(m_canControl, on) != on) Q_EMIT canControlChanged();
+            if ((m_ready || m_picker) && !geometry()) Q_EMIT lost(Target::tr("A display was disconnected. Please reconnect."));
+        });
+        m_patience.setSingleShot(true);
+        connect(&m_patience, &QTimer::timeout, this, [this] {
+            Q_EMIT lost(isUnavailable() ? Target::tr("The Mac is locked or asleep. Unlock it and try again.")
+                                        : Target::tr("No screen was chosen in the macOS dialog, so there is nothing to show on the other computer."), true);
         });
     }
     ~MacTarget() override { close(); }
-    bool hasPermission() override { return Mac::canRecord() && Mac::canControl(); }
+    bool hasPermission() override { return true; } // open() checks: it depends on what the user chose to do without
+    bool canControl() const override { return m_canControl; }
+    bool isReady() const override { return !m_picking; }
     ClipboardBackend *clipboardBackend() override { return m_clipboard.get(); }
     bool open(const QList<Monitor> &l, QString *error) override
     {
         close();
         if (l.isEmpty() || l.size() > Monitor::Max) { *error = Target::tr("Displays are missing."); return false; }
-        if (!hasPermission()) {
+        m_canControl = m_access.control();
+        const bool canRecord = m_access.record();
+        if (!m_access.picker && !(canRecord && m_canControl)) {
             *error = Target::tr("In Mac permissions, allow Screen Recording and Accessibility for Pontella. Quit and reopen the app.");
             return false;
         }
@@ -235,23 +247,24 @@ public:
         }
         m_awake = Mac::keepAwake();
         m_clipboard = Mac::clipboard();
-        queryDisplays(0);
         m_watchdog.start(1500);
-        QTimer::singleShot(18000, this, [this, lifetime = std::weak_ptr(m_lifetime)] {
-            if (lifetime.expired() || m_first) return;
-            if (std::any_of(m_displays.cbegin(), m_displays.cend(), [](const auto &d) { return screenUnavailable(d.id); }))
-                Q_EMIT lost(Target::tr("The Mac is locked or asleep. Unlock it and try again."));
-            else
-                Q_EMIT lost(Target::tr("No video received from macOS. Check Screen Recording access."));
-        });
+        if (canRecord) {
+            queryDisplays(0);
+            expectVideo();
+        } else {
+            m_picking = true;
+            pickDisplays(0);
+        }
         return true;
     }
     void close() override
     {
         m_lifetime.reset();
+        m_picker.reset();
+        m_patience.stop();
         m_watchdog.stop();
         setControl(false);
-        m_here = m_pointer = m_ready = m_first = false;
+        m_here = m_pointer = m_ready = m_first = m_picking = false;
         for (auto &s : m_streams) { [s close]; s = nil; }
         m_watching.fill(false);
         m_displays.clear();
@@ -402,6 +415,7 @@ private:
     void post(CGEventRef ev)
     {
         if (!ev) return;
+        if (!m_canControl) { CFRelease(ev); return; }
         // Keep Caps Lock and the key-specific keypad/function flags; replace only remote modifiers.
         constexpr CGEventFlags modifiers = kCGEventFlagMaskControl | kCGEventFlagMaskShift |
             kCGEventFlagMaskAlternate | kCGEventFlagMaskCommand;
@@ -448,6 +462,47 @@ private:
         return true;
     }
 
+    bool isUnavailable() const { return std::any_of(m_displays.cbegin(), m_displays.cend(), [](const auto &d) { return screenUnavailable(d.id); }); }
+
+    void expectVideo()
+    {
+        QTimer::singleShot(18000, this, [this, lifetime = std::weak_ptr(m_lifetime)] {
+            if (lifetime.expired() || m_first) return;
+            if (isUnavailable())
+                Q_EMIT lost(Target::tr("The Mac is locked or asleep. Unlock it and try again."));
+            else
+                Q_EMIT lost(Target::tr("No video received from macOS. Check Screen Recording access."));
+        });
+    }
+
+    // Without Screen Recording access. Nothing gets in from the peer until the user has answered.
+    void pickDisplays(int attempt)
+    {
+        if (!geometry()) { // newly created displays take a moment
+            if (attempt < 25) QTimer::singleShot(200, this, [this, lifetime = std::weak_ptr(m_lifetime), attempt] {
+                if (!lifetime.expired()) pickDisplays(attempt + 1);
+            });
+            else Q_EMIT lost(Target::tr("The requested display is unavailable. Try mirroring."));
+            return;
+        }
+        QList<Mac::Picker::Request> l;
+        for (const auto &d : std::as_const(m_displays)) l << Mac::Picker::Request{d.id, bool(d.virtualDisplay)};
+        m_picker = m_access.picker();
+        m_patience.start(m_access.patience);
+        m_picker->pick(l, {[this](int n, SCContentFilter *filter) {
+            m_patience.start(m_access.patience); // now for the capture to start
+            start(n, filter);
+        }, [this] {
+            m_patience.stop();
+            syncPointer(); // the user has been using it to answer
+            m_ready = true;
+            m_picking = false;
+            for (int i = 0; i < m_displays.size(); ++i) if (m_watching[i]) [m_streams[i] startVideo:true];
+            expectVideo();
+            Q_EMIT ready();
+        }, [this](const QString &reason) { Q_EMIT lost(reason, true); }});
+    }
+
     void queryDisplays(int attempt)
     {
         // Wait for newly created displays. Falling back to the main display could expose a different desktop.
@@ -467,26 +522,43 @@ private:
                     return;
                 }
                 m_ready = true;
-                for (int i = 0; i < m_displays.size(); ++i)
-                    if (!start(i, found.value(m_displays[i].id))) return;
+                for (int i = 0; i < m_displays.size(); ++i) {
+                    SCDisplay *screen = found.value(m_displays[i].id);
+                    SCContentFilter *filter = [[SCContentFilter alloc] initWithDisplay:screen excludingWindows:@[]];
+                    if (!start(i, filter)) return;
+                }
             });
         }];
     }
 
-    bool start(int n, SCDisplay *screen)
+    bool start(int n, SCContentFilter *filter, bool withAudio = true)
     {
         std::weak_ptr lifetime(m_lifetime);
         auto *f = [PontellaStream new];
         m_streams[n] = f;
-        f.displayID = screen.displayID;
+        f.displayID = m_displays[n].id;
         f.queue = dispatch_queue_create("Pontella.display", DISPATCH_QUEUE_SERIAL);
         f.fail = ^(QString error) {
             dispatch_async(dispatch_get_main_queue(), ^{ if (!lifetime.expired()) Q_EMIT lost(error); });
+        };
+        __weak PontellaStream *weak = f;
+        f.stopped = ^(NSError *error) {
+            dispatch_async(dispatch_get_main_queue(), ^{
+                PontellaStream *f = weak;
+                if (lifetime.expired() || !f || m_streams[n] != f) return;
+                // Choosing a screen may not include its sound: better the picture alone than nothing.
+                if (m_picker && f.systemAudio && !m_first && error.code != SCStreamErrorUserStopped && error.code != SCStreamErrorUserDeclined) {
+                    qWarning("display: %s; trying without sound", error.localizedDescription.UTF8String);
+                    [f close];
+                    start(n, filter, false);
+                } else Q_EMIT lost(QString::fromNSString(error.localizedDescription), m_picker && (error.code == SCStreamErrorUserStopped || error.code == SCStreamErrorUserDeclined));
+            });
         };
         f.frame = ^(bool keyframe, QByteArray d) {
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (lifetime.expired() || !m_watching[n]) return;
                 if (!n) m_first = true;
+                if (m_picking) return; // the peer keeps its monitors until every screen has been chosen
                 Q_EMIT packet(n, keyframe, d);
             });
         };
@@ -500,7 +572,7 @@ private:
         cfg.colorMatrix = kCGDisplayStreamYCbCrMatrix_ITU_R_601_4;
         cfg.colorSpaceName = kCGColorSpaceSRGB;
         // Tests without an audio receiver must not capture system sound.
-        if (!n && isSignalConnected(QMetaMethod::fromSignal(&Target::systemAudio))) {
+        if (!n && withAudio && isSignalConnected(QMetaMethod::fromSignal(&Target::systemAudio))) {
             cfg.capturesAudio = YES;
             cfg.sampleRate = 48000;
             cfg.channelCount = 2;
@@ -509,7 +581,6 @@ private:
                 dispatch_async(dispatch_get_main_queue(), ^{ if (!lifetime.expired()) Q_EMIT systemAudio(d); });
             };
         }
-        SCContentFilter *filter = [[SCContentFilter alloc] initWithDisplay:screen excludingWindows:@[]];
         f.stream = [[SCStream alloc] initWithFilter:filter configuration:cfg delegate:f];
         NSError *e = nil;
         if (![f.stream addStreamOutput:f type:SCStreamOutputTypeScreen sampleHandlerQueue:f.queue error:&e]) {
@@ -527,13 +598,19 @@ private:
                 // The user can disconnect while macOS is starting capture.
                 if (lifetime.expired()) {
                     if (!error) [s stopCaptureWithCompletionHandler:nil];
-                } else if (error) f.fail(QString::fromNSString(error.localizedDescription));
+                } else if (error) f.stopped(error);
+                else if (m_picker && m_streams[n] == f) {
+                    m_patience.start(m_access.patience);
+                    m_picker->next();
+                }
             });
         }];
         return true;
     }
 
+    const Mac::Access m_access;
     std::shared_ptr<int> m_lifetime;
+    std::unique_ptr<Mac::Picker> m_picker;
     std::shared_ptr<void> m_awake;
     std::unique_ptr<ClipboardBackend> m_clipboard;
     QList<Mac::Display> m_displays;
@@ -542,20 +619,33 @@ private:
     std::array<bool, Monitor::Max> m_watching{};
     std::function<void(CGEventRef)> m_collect;
     CursorQuery m_cursor;
-    bool m_here = false, m_pointer = false, m_ready = false, m_first = false;
+    bool m_here = false, m_pointer = false, m_ready = false, m_first = false, m_picking = false, m_canControl = m_access.control();
     QPointF m_pos, m_wheel, m_previous;
     int m_index = 0, m_clicks = 0, m_lastButton = -1;
     CFAbsoluteTime m_lastClick = 0;
     QList<quint16> m_keys, m_buttons;
     quint16 m_lastKey = 0;
-    QTimer m_repeat, m_watchdog;
+    QTimer m_repeat, m_watchdog, m_patience;
 };
 }
 
 bool Target::available() { return QGuiApplication::platformName() == "cocoa"; }
-std::unique_ptr<Target> Target::create(const QString &) { return std::make_unique<MacTarget>(); }
+std::unique_ptr<Target> Target::create(const QString &) { return Mac::target(false); }
+std::unique_ptr<Target> Mac::target(bool withoutPermissions)
+{
+    Access access;
+    if (!withoutPermissions) access.picker = nullptr;
+    return target(std::move(access));
+}
+std::unique_ptr<Target> Mac::target(Access access, std::function<void(CGEventRef)> collect, std::function<QPointF()> cursor)
+{
+    return std::make_unique<MacTarget>(std::move(access), std::move(collect), std::move(cursor));
+}
 std::unique_ptr<Target> Mac::targetWithoutInput(std::function<void(CGEventRef)> collect, std::function<QPointF()> cursor)
 {
     if (!collect) collect = [](CGEventRef) {};
-    return std::make_unique<MacTarget>(std::move(collect), std::move(cursor));
+    Access access;
+    access.control = [] { return true; }; // it goes nowhere
+    access.picker = nullptr;              // nobody is there to answer
+    return target(std::move(access), std::move(collect), std::move(cursor));
 }

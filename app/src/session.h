@@ -38,7 +38,7 @@ public:
     ~Session() override;
     Role role() const { return m_role; }
     QByteArray peerFingerprint() const { return m_peerFp; }
-    int monitorCount() const { return int(m_role == Role::Lend ? m_displays.size() : m_mons.size()); }
+    int monitorCount() const { return int(m_role == Role::Lend ? m_displays.size() : m_target && !m_target->isReady() ? 0 : m_mons.size()); }
     Mode mode() const { return m_mode; }
     bool remoteControl() const { return m_remote; } // lender's keyboard and mouse are routed to the peer
     void switchControl(bool remote) { if (m_capture) m_capture->switchControl(remote); }
@@ -54,6 +54,7 @@ public:
     FileTransfer *fileTransfer() const { return m_files.get(); } // null if no clipboard
     bool localInputActive() const { return m_localTimer.isActive(); } // using side touched its own input: its owner is in charge
     bool watchesLocalInput() const { return bool(m_localInput); }
+    bool canControl() const { return !m_target || m_target->canControl(); } // on the using side: its system allows it
     static constexpr int LocalGraceMs = 3000;                         // how long until control returns to the peer
     bool cameraActive() const { return m_camOn; }
     bool micActive() const { return m_micOn; }
@@ -73,8 +74,8 @@ private:
     void startUsing(const QList<Monitor> &l);
     void onData(char t, const QByteArray &d);
     bool isAllowed(char t, quint16 c = 0, bool pressed = true);
-    bool mouseAllowed() const { return m_allowMouse && !localInputActive(); }
-    bool keyboardAllowed() const { return m_allowKeyboard && !localInputActive(); }
+    bool mouseAllowed() const { return m_allowMouse && canControl() && !localInputActive(); }
+    bool keyboardAllowed() const { return m_allowKeyboard && canControl() && !localInputActive(); }
     void updateRules(); // changed: release anything held and notify the peer
     void openChannels();
     void openChannel(const QString &type, int n);
@@ -85,7 +86,7 @@ private:
     void attachFiles(Channel *c);
     static void setWifiFast(bool fast);
     void attachChannel(Channel *c);
-    void fail(const QString &reason);
+    void fail(const QString &reason, bool refused = false);
     Network *m_net;
     QPointer<Link> m_link;
     Parts m_parts;

@@ -88,8 +88,11 @@ private:
 #ifdef Q_OS_MACOS
     struct MacPermissions { bool screen, control; };
     std::function<MacPermissions()> m_queryPermissions;
-    void showMacPermissions();
-    bool checkMacPermissions(Role role);
+    // "goOn": what to do next if the user chooses to continue without them
+    void showMacPermissions(std::function<void()> goOn = {});
+    bool checkMacPermissions(Role role, std::function<void()> goOn);
+    MacPermissions permissions() const { return m_queryPermissions ? m_queryPermissions() : MacPermissions{true, true}; }
+    QString macRequestText() const;
     QPushButton *m_permissionsBtn = nullptr, *m_cameraBtn;
     QLabel *m_cameraWarning;
     QWidget *m_remoteDevices;

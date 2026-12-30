@@ -37,7 +37,7 @@ elseif(APPLE)
   pkg_check_modules(AV REQUIRED IMPORTED_TARGET libavcodec libavutil libswscale)
   find_package(OpenSSL 3 REQUIRED COMPONENTS SSL)
   target_sources(base PRIVATE
-    src/macos/capture.mm src/macos/target.mm src/macos/video.mm
+    src/macos/capture.mm src/macos/target.mm src/macos/picker.mm src/macos/video.mm
     src/macos/virtual_displays.mm src/macos/devices.mm src/macos/clipboard.mm
     src/macos/display.mm)
   target_link_libraries(base PRIVATE PkgConfig::AV OpenSSL::SSL

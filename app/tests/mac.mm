@@ -5,6 +5,7 @@
 #import <IOKit/hidsystem/IOLLEvent.h>
 #include "macos/input.h"
 #include "macos/mac.h"
+#include "macos/picker.h"
 #include "macos/keys.h"
 #include "macos/video.h"
 #include "identity.h"
@@ -166,6 +167,117 @@ private Q_SLOTS:
         QVERIFY(keyEvent(NSEventTypeFlagsChanged, 60));
         local.switchControl(false);
         QCOMPARE(steps, QStringList({"switch", "k42", "k54", "k-42", "k-54", "return"}));
+    }
+
+    void pickedDisplay()
+    {
+        const QList<Mac::Output> two{{1, {0, 0, 1440, 900}, {}}, {2, {1440, 0, 1920, 1080}, {}}};
+        const QPointF first(700, 400), second(2000, 400);
+        QCOMPARE(Mac::pickedDisplay(2, {}, first, two), 2u); // macOS says which
+        QCOMPARE(Mac::pickedDisplay(3, {0, 0, 1440, 900}, first, two), 0u);
+        QCOMPARE(Mac::pickedDisplay(0, {1440, 0, 1920, 1080}, first, two), 2u);
+        QCOMPARE(Mac::pickedDisplay(0, {0, 0, 1920, 1080}, first, two), 2u); // without its place, the size is enough
+        QCOMPARE(Mac::pickedDisplay(0, {50, 50, 1920, 1080}, second, two), 0u);
+        QCOMPARE(Mac::pickedDisplay(0, {0, 0, 800, 600}, first, two), 0u);
+        // Two equal ones, one of them at 0,0: the one that was clicked
+        const QList<Mac::Output> alike{{1, {0, 0, 1920, 1080}, {}}, {2, {1920, 0, 1920, 1080}, {}}, {3, {3840, 0, 800, 600}, {}}};
+        QCOMPARE(Mac::pickedDisplay(0, {0, 0, 1920, 1080}, first, alike), 1u);
+        QCOMPARE(Mac::pickedDisplay(0, {0, 0, 1920, 1080}, second, alike), 2u);
+        QCOMPARE(Mac::pickedDisplay(0, {1920, 0, 1920, 1080}, first, alike), 2u);
+        QCOMPARE(Mac::pickedDisplay(0, {0, 0, 1920, 1080}, {4000, 10}, alike), 0u);
+    }
+
+    // Neither permission: macOS asks which screen, and nothing is moved or pressed here.
+    void withoutPermissions()
+    {
+        const auto id = CGMainDisplayID();
+        const auto r = CGDisplayBounds(id);
+        if (!id || !CGDisplayIsActive(id) || CGRectIsEmpty(r)) QSKIP("no active display");
+        struct FakePicker : Mac::Picker {
+            QList<Request> asked;
+            Answers answers;
+            bool *alive;
+            explicit FakePicker(bool *a) : alive(a) { *alive = true; }
+            ~FakePicker() override { *alive = false; }
+            void pick(const QList<Request> &l, Answers a) override { asked = l; answers = std::move(a); }
+            void next() override {}
+        };
+        FakePicker *picker = nullptr;
+        bool alive = false, control = false;
+        int events = 0;
+        Mac::Access access;
+        access.record = [] { return false; };
+        access.control = [&] { return control; };
+        access.picker = [&] { auto p = std::make_unique<FakePicker>(&alive); picker = p.get(); return p; };
+        auto target = Mac::target(access, [&](CGEventRef) { ++events; }, [&] { return QPointF(CGRectGetMidX(r), CGRectGetMidY(r)); });
+        QString error, reason;
+        bool refused = false;
+        QSignalSpy changed(target.get(), &Target::canControlChanged), ready(target.get(), &Target::ready);
+        connect(target.get(), &Target::lost, this, [&](const QString &e, bool r) { reason = e; refused = r; });
+        const Monitor m{0, 0, 1280, 720, QString::number(id)};
+        QVERIFY2(target->open({m}, &error), qPrintable(error));
+        QVERIFY(alive && picker);
+        QCOMPARE(picker->asked.size(), 1);
+        QCOMPARE(picker->asked[0].id, id);
+        QVERIFY(!picker->asked[0].isVirtual && !target->canControl());
+        target->startVideo(0);
+        const auto send = [&] {
+            target->setRemoteInput(true, true);
+            target->movePointer(1, 1);
+            target->mouseButton(272, true);
+            target->mouseButton(272, false);
+            target->mouseWheel(120, 0);
+            target->keyEvent(30, true);
+            target->keyEvent(30, false);
+            target->setRemoteInput(false, false);
+        };
+        send();
+        QCOMPARE(events, 0);
+        control = true;
+        QTRY_COMPARE(changed.size(), 1);
+        QVERIFY(target->canControl());
+        send(); // the dialog is still open: the peer must not be able to answer it
+        QCOMPARE(events, 0);
+        QVERIFY(!target->isReady());
+        const auto done = picker->answers.done;
+        done();
+        QVERIFY(target->isReady() && ready.size() == 1);
+        send();
+        QVERIFY(events >= 6);
+        control = false;
+        QTRY_COMPARE(changed.size(), 2);
+        events = 0;
+        send();
+        QCOMPARE(events, 0);
+        QVERIFY(reason.isEmpty());
+        // Whoever is told may close the target right there.
+        connect(target.get(), &Target::lost, this, [&] { target->close(); });
+        const auto refuse = picker->answers.refused;
+        refuse("none chosen");
+        QCOMPARE(reason, "none chosen");
+        QVERIFY(refused && !alive);
+        // Closing while macOS is still asking takes the question away.
+        QVERIFY(target->open({m}, &error) && alive);
+        target->close();
+        QVERIFY(!alive);
+        // Nobody answers
+        access.patience = 50;
+        target = Mac::target(access);
+        reason.clear();
+        refused = false;
+        connect(target.get(), &Target::lost, this, [&](const QString &e, bool r) { reason = e; refused = r; });
+        QVERIFY(target->open({m}, &error));
+        QTRY_VERIFY(refused);
+        QVERIFY(!reason.isEmpty());
+        // If the user hasn't chosen to go on without them, both are needed.
+        access.picker = nullptr;
+        for (const auto &[record, allowed] : {std::pair{false, true}, {true, false}}) {
+            access.record = [r = record] { return r; };
+            control = allowed;
+            error.clear();
+            QVERIFY(!Mac::target(access)->open({m}, &error));
+            QVERIFY(!error.isEmpty());
+        }
     }
 
     void virtualScreen_data()
@@ -614,7 +726,7 @@ private Q_SLOTS:
         for (auto *l : dialog->findChildren<QLabel *>())
             QVERIFY2(l->height() >= l->heightForWidth(l->width()), qPrintable(l->text()));
         auto buttons = dialog->findChildren<QPushButton *>();
-        QCOMPARE(buttons.size(), 3);
+        QCOMPARE(buttons.size(), 4);
         std::sort(buttons.begin(), buttons.end(), [](const auto *a, const auto *b) { return a->y() < b->y(); });
         QVERIFY(buttons[1]->y() - (buttons[0]->y() + buttons[0]->height()) >= 8);
         dialog->reject();

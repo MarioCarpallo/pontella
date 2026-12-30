@@ -279,8 +279,16 @@
         <translation>enregistrement de l’écran&#xa0;: </translation>
     </message>
     <message>
+        <source>no, macOS will ask which screen to share each time</source>
+        <translation>non, macOS demandera à chaque fois quel écran partager</translation>
+    </message>
+    <message>
         <source>accessibility: </source>
         <translation>accessibilité&#xa0;: </translation>
+    </message>
+    <message>
+        <source>no, the other computer will see this one but not control it</source>
+        <translation>non, l’autre ordinateur verra celui-ci, mais ne le contrôlera pas</translation>
     </message>
     <message>
         <source>system permission missing: it has to be installed, not just opened</source>
@@ -340,6 +348,26 @@
     <message>
         <source>The requested display is unavailable. Try mirroring.</source>
         <translation>L’écran demandé est indisponible. Essayez le mode «&#xa0;Dupliquer&#xa0;».</translation>
+    </message>
+    <message>
+        <source>macOS couldn’t ask which screen to share. An administrator can allow Screen Recording in Mac permissions.</source>
+        <translation>macOS n’a pas pu demander quel écran partager. Un administrateur peut autoriser l’enregistrement de l’écran dans «&#xa0;Autorisations du Mac&#xa0;».</translation>
+    </message>
+    <message>
+        <source>No screen was chosen in the macOS dialog, so there is nothing to show on the other computer.</source>
+        <translation>Aucun écran n’a été choisi dans la fenêtre de macOS&#xa0;: il n’y a donc rien à afficher sur l’autre ordinateur.</translation>
+    </message>
+    <message>
+        <source>The screen chosen in the macOS dialog wasn’t the one to show on the other computer. Connect again to try once more.</source>
+        <translation>L’écran choisi dans la fenêtre de macOS n’était pas celui à afficher sur l’autre ordinateur. Reconnectez-vous pour réessayer.</translation>
+    </message>
+    <message>
+        <source>macOS is asking which screen to share. Choose “%1”: you can’t see it from here, but the pointer is already on it, so one click is enough.</source>
+        <translation>macOS demande quel écran partager. Choisissez «&#xa0;%1&#xa0;»&#xa0;: vous ne le voyez pas d’ici, mais le pointeur est déjà dessus, un clic suffit donc.</translation>
+    </message>
+    <message>
+        <source>macOS is asking which screen to share. Choose this one.</source>
+        <translation>macOS demande quel écran partager. Choisissez celui-ci.</translation>
     </message>
 </context>
 <context>
@@ -906,6 +934,26 @@
         <translation>L’autre ordinateur pourra contrôler votre Mac avec son clavier et sa souris. Votre écran, votre son et votre presse-papiers seront partagés.</translation>
     </message>
     <message>
+        <source>The other computer will see your Mac but not control it, because Accessibility isn’t allowed. Your display, audio and clipboard will be shared.</source>
+        <translation>L’autre ordinateur verra votre Mac, mais ne le contrôlera pas, car l’accessibilité n’est pas autorisée. Votre écran, votre son et votre presse-papiers seront partagés.</translation>
+    </message>
+    <message>
+        <source> Without Screen Recording, macOS will ask which screen to share, and your Mac’s sound may not be heard on the other computer.</source>
+        <translation> Sans l’enregistrement de l’écran, macOS demandera quel écran partager, et le son de votre Mac risque de ne pas être audible sur l’autre ordinateur.</translation>
+    </message>
+    <message>
+        <source>Can’t change them on this Mac? You can still share your screen.</source>
+        <translation>Vous ne pouvez pas les modifier sur ce Mac&#xa0;? Vous pouvez quand même partager votre écran.</translation>
+    </message>
+    <message>
+        <source> Without Accessibility, the other computer will see your Mac but not control it.</source>
+        <translation> Sans l’accessibilité, l’autre ordinateur verra votre Mac, mais ne le contrôlera pas.</translation>
+    </message>
+    <message>
+        <source>Continue without them</source>
+        <translation>Continuer sans elles</translation>
+    </message>
+    <message>
         <source>You’ll share your displays, keyboard, mouse, audio and clipboard. The other computer can also request access to your camera and microphone.</source>
         <translation>Vous partagerez vos moniteurs, votre clavier, votre souris, le son et le presse-papiers. L’autre ordinateur pourra aussi demander l’accès à votre caméra et à votre micro.</translation>
     </message>
@@ -932,6 +980,10 @@
     <message>
         <source>The keyboard and mouse of %1 control this computer. </source>
         <translation>Le clavier et la souris de %1 contrôlent cet ordinateur. </translation>
+    </message>
+    <message>
+        <source>%1 sees this Mac but doesn’t control it, because Accessibility isn’t allowed. </source>
+        <translation>%1 voit ce Mac, mais ne le contrôle pas, car l’accessibilité n’est pas autorisée. </translation>
     </message>
     <message>
         <source>Your monitors become new displays for %1.</source>
@@ -1206,6 +1258,14 @@
         <translation>Le clavier et la souris de %1 sont revenus sur leur ordinateur.</translation>
     </message>
     <message>
+        <source>You see %1 but can’t control it right now.</source>
+        <translation>Vous voyez %1, mais vous ne pouvez pas le contrôler pour le moment.</translation>
+    </message>
+    <message>
+        <source>%1 sees this computer but can’t control it.</source>
+        <translation>%1 voit cet ordinateur, mais ne peut pas le contrôler.</translation>
+    </message>
+    <message>
         <source>You&apos;re in control: the other computer can&apos;t move anything.</source>
         <translation>Vous avez la main&#xa0;: l&apos;autre ordinateur ne peut rien déplacer.</translation>
     </message>
@@ -1240,6 +1300,10 @@
     <message>
         <source>The monitors stay lent even if you turn these off.</source>
         <translation>Les moniteurs restent prêtés même si vous les désactivez.</translation>
+    </message>
+    <message>
+        <source>macOS doesn’t let Pontella use the mouse and keyboard here. To allow it, disconnect, allow Accessibility in Mac permissions, and quit and reopen Pontella.</source>
+        <translation>macOS ne laisse pas Pontella utiliser la souris et le clavier ici. Pour l’autoriser, déconnectez-vous, autorisez l’accessibilité dans «&#xa0;Autorisations du Mac&#xa0;», puis quittez Pontella et rouvrez l’app.</translation>
     </message>
     <message>
         <source>Your mouse and keyboard come first: when you use them, the other computer can&apos;t move anything until 3 seconds have passed.</source>

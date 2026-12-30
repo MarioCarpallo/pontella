@@ -279,8 +279,16 @@
         <translation>画面収録：</translation>
     </message>
     <message>
+        <source>no, macOS will ask which screen to share each time</source>
+        <translation>いいえ、共有する画面を macOS が毎回確認します</translation>
+    </message>
+    <message>
         <source>accessibility: </source>
         <translation>アクセシビリティ：</translation>
+    </message>
+    <message>
+        <source>no, the other computer will see this one but not control it</source>
+        <translation>いいえ、相手のコンピューターからこのコンピューターを見られますが、操作はできません</translation>
     </message>
     <message>
         <source>system permission missing: it has to be installed, not just opened</source>
@@ -340,6 +348,26 @@
     <message>
         <source>The requested display is unavailable. Try mirroring.</source>
         <translation>指定されたディスプレイは使用できません。「複製」を試してください。</translation>
+    </message>
+    <message>
+        <source>macOS couldn’t ask which screen to share. An administrator can allow Screen Recording in Mac permissions.</source>
+        <translation>共有する画面を選ぶための macOS のダイアログを表示できませんでした。管理者は「Mac のアクセス権」で画面収録を許可できます。</translation>
+    </message>
+    <message>
+        <source>No screen was chosen in the macOS dialog, so there is nothing to show on the other computer.</source>
+        <translation>macOS のダイアログで画面が選ばれなかったため、相手のコンピューターに表示するものがありません。</translation>
+    </message>
+    <message>
+        <source>The screen chosen in the macOS dialog wasn’t the one to show on the other computer. Connect again to try once more.</source>
+        <translation>macOS のダイアログで選ばれた画面は、相手のコンピューターに表示する画面ではありませんでした。もう一度接続してやり直してください。</translation>
+    </message>
+    <message>
+        <source>macOS is asking which screen to share. Choose “%1”: you can’t see it from here, but the pointer is already on it, so one click is enough.</source>
+        <translation>共有する画面を macOS が確認しています。「%1」を選んでください。ここからは見えませんが、ポインタはすでにその上にあるので、1 回クリックするだけです。</translation>
+    </message>
+    <message>
+        <source>macOS is asking which screen to share. Choose this one.</source>
+        <translation>共有する画面を macOS が確認しています。この画面を選んでください。</translation>
     </message>
 </context>
 <context>
@@ -906,6 +934,26 @@
         <translation>相手のコンピュータのキーボードとマウスで、この Mac を操作できるようになります。画面、音声、クリップボードも共有されます。</translation>
     </message>
     <message>
+        <source>The other computer will see your Mac but not control it, because Accessibility isn’t allowed. Your display, audio and clipboard will be shared.</source>
+        <translation>相手のコンピュータからこの Mac を見られますが、アクセシビリティが許可されていないため、操作はできません。画面、音声、クリップボードは共有されます。</translation>
+    </message>
+    <message>
+        <source> Without Screen Recording, macOS will ask which screen to share, and your Mac’s sound may not be heard on the other computer.</source>
+        <translation>画面収録が許可されていない場合、共有する画面を macOS が確認します。Mac の音声は相手のコンピュータで聞こえないことがあります。</translation>
+    </message>
+    <message>
+        <source>Can’t change them on this Mac? You can still share your screen.</source>
+        <translation>この Mac でアクセス権を変更できない場合も、画面は共有できます。</translation>
+    </message>
+    <message>
+        <source> Without Accessibility, the other computer will see your Mac but not control it.</source>
+        <translation>相手のコンピュータから Mac を見られますが、アクセシビリティが許可されていないと、操作はできません。</translation>
+    </message>
+    <message>
+        <source>Continue without them</source>
+        <translation>許可せずに続ける</translation>
+    </message>
+    <message>
         <source>You’ll share your displays, keyboard, mouse, audio and clipboard. The other computer can also request access to your camera and microphone.</source>
         <translation>モニター、キーボード、マウス、音声、クリップボードを共有します。相手のコンピュータがカメラやマイクへのアクセスを求めることもあります。</translation>
     </message>
@@ -932,6 +980,10 @@
     <message>
         <source>The keyboard and mouse of %1 control this computer. </source>
         <translation>%1のキーボードとマウスでこのコンピューターを操作します。</translation>
+    </message>
+    <message>
+        <source>%1 sees this Mac but doesn’t control it, because Accessibility isn’t allowed. </source>
+        <translation>%1からこの Mac を見られますが、アクセシビリティが許可されていないため、操作はできません。</translation>
     </message>
     <message>
         <source>Your monitors become new displays for %1.</source>
@@ -1206,6 +1258,14 @@
         <translation>%1のキーボードとマウスは現在、相手自身のコンピューターに戻っています。</translation>
     </message>
     <message>
+        <source>You see %1 but can’t control it right now.</source>
+        <translation>%1の画面を見られますが、現在は操作できません。</translation>
+    </message>
+    <message>
+        <source>%1 sees this computer but can’t control it.</source>
+        <translation>%1からこのコンピューターを見られますが、操作はできません。</translation>
+    </message>
+    <message>
         <source>You&apos;re in control: the other computer can&apos;t move anything.</source>
         <translation>操作権はこちらにあります：相手のコンピューターは操作できません。</translation>
     </message>
@@ -1240,6 +1300,10 @@
     <message>
         <source>The monitors stay lent even if you turn these off.</source>
         <translation>これらをオフにしても、モニターの貸し出しは続きます。</translation>
+    </message>
+    <message>
+        <source>macOS doesn’t let Pontella use the mouse and keyboard here. To allow it, disconnect, allow Accessibility in Mac permissions, and quit and reopen Pontella.</source>
+        <translation>macOS により、Pontella はここでマウスとキーボードを使用できません。許可するには、切断してから「Mac のアクセス権」でアクセシビリティを許可し、Pontella を終了して開き直してください。</translation>
     </message>
     <message>
         <source>Your mouse and keyboard come first: when you use them, the other computer can&apos;t move anything until 3 seconds have passed.</source>

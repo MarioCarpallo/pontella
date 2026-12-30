@@ -279,8 +279,16 @@
         <translation>螢幕錄製：</translation>
     </message>
     <message>
+        <source>no, macOS will ask which screen to share each time</source>
+        <translation>否，macOS 每次都會詢問要共享哪個螢幕</translation>
+    </message>
+    <message>
         <source>accessibility: </source>
         <translation>輔助使用：</translation>
+    </message>
+    <message>
+        <source>no, the other computer will see this one but not control it</source>
+        <translation>否，另一台電腦可以看到這台電腦，但無法控制</translation>
     </message>
     <message>
         <source>system permission missing: it has to be installed, not just opened</source>
@@ -340,6 +348,26 @@
     <message>
         <source>The requested display is unavailable. Try mirroring.</source>
         <translation>要求的螢幕無法使用。請試試同步顯示。</translation>
+    </message>
+    <message>
+        <source>macOS couldn’t ask which screen to share. An administrator can allow Screen Recording in Mac permissions.</source>
+        <translation>macOS 無法詢問要共享哪個螢幕。管理者可以在「Mac 權限」中允許「螢幕錄製」。</translation>
+    </message>
+    <message>
+        <source>No screen was chosen in the macOS dialog, so there is nothing to show on the other computer.</source>
+        <translation>未在 macOS 對話框中選擇螢幕，因此沒有內容可顯示在另一台電腦上。</translation>
+    </message>
+    <message>
+        <source>The screen chosen in the macOS dialog wasn’t the one to show on the other computer. Connect again to try once more.</source>
+        <translation>在 macOS 對話框中選擇的螢幕不是要在另一台電腦上顯示的螢幕。請重新連線再試一次。</translation>
+    </message>
+    <message>
+        <source>macOS is asking which screen to share. Choose “%1”: you can’t see it from here, but the pointer is already on it, so one click is enough.</source>
+        <translation>macOS 正在詢問要共享哪個螢幕。請選擇「%1」：你在這裡看不到它，但指標已經在上面，按一下即可。</translation>
+    </message>
+    <message>
+        <source>macOS is asking which screen to share. Choose this one.</source>
+        <translation>macOS 正在詢問要共享哪個螢幕。請選擇這個螢幕。</translation>
     </message>
 </context>
 <context>
@@ -906,6 +934,26 @@
         <translation>另一部電腦可使用其鍵盤和滑鼠控制你的 Mac。你的螢幕畫面、音訊和剪貼簿會一併共享。</translation>
     </message>
     <message>
+        <source>The other computer will see your Mac but not control it, because Accessibility isn’t allowed. Your display, audio and clipboard will be shared.</source>
+        <translation>另一部電腦可以看到你的 Mac，但無法控制，因為未允許「輔助使用」。你的螢幕畫面、音訊和剪貼簿會一併共享。</translation>
+    </message>
+    <message>
+        <source> Without Screen Recording, macOS will ask which screen to share, and your Mac’s sound may not be heard on the other computer.</source>
+        <translation>未允許「螢幕錄製」時，macOS 會詢問要共享哪個螢幕，另一部電腦上可能聽不到 Mac 的聲音。</translation>
+    </message>
+    <message>
+        <source>Can’t change them on this Mac? You can still share your screen.</source>
+        <translation>無法在這台 Mac 上更改這些權限？你仍然可以共享螢幕。</translation>
+    </message>
+    <message>
+        <source> Without Accessibility, the other computer will see your Mac but not control it.</source>
+        <translation>未允許「輔助使用」時，另一部電腦可以看到你的 Mac，但無法控制。</translation>
+    </message>
+    <message>
+        <source>Continue without them</source>
+        <translation>不更改權限，繼續</translation>
+    </message>
+    <message>
         <source>You’ll share your displays, keyboard, mouse, audio and clipboard. The other computer can also request access to your camera and microphone.</source>
         <translation>你將共享螢幕、鍵盤、滑鼠、音訊和剪貼簿。另一部電腦也可以要求使用你的相機和麥克風。</translation>
     </message>
@@ -932,6 +980,10 @@
     <message>
         <source>The keyboard and mouse of %1 control this computer. </source>
         <translation>%1的鍵盤和滑鼠會控制這台電腦。</translation>
+    </message>
+    <message>
+        <source>%1 sees this Mac but doesn’t control it, because Accessibility isn’t allowed. </source>
+        <translation>%1可以看到這台 Mac，但無法控制，因為未允許「輔助使用」。</translation>
     </message>
     <message>
         <source>Your monitors become new displays for %1.</source>
@@ -1206,6 +1258,14 @@
         <translation>%1的鍵盤和滑鼠現在回到它自己的電腦了。</translation>
     </message>
     <message>
+        <source>You see %1 but can’t control it right now.</source>
+        <translation>你可以看到%1，但目前無法控制。</translation>
+    </message>
+    <message>
+        <source>%1 sees this computer but can’t control it.</source>
+        <translation>%1可以看到這台電腦，但無法控制。</translation>
+    </message>
+    <message>
         <source>You&apos;re in control: the other computer can&apos;t move anything.</source>
         <translation>目前由你掌控：另一台電腦無法操作。</translation>
     </message>
@@ -1240,6 +1300,10 @@
     <message>
         <source>The monitors stay lent even if you turn these off.</source>
         <translation>即使關閉這些項目，螢幕仍會繼續借出。</translation>
+    </message>
+    <message>
+        <source>macOS doesn’t let Pontella use the mouse and keyboard here. To allow it, disconnect, allow Accessibility in Mac permissions, and quit and reopen Pontella.</source>
+        <translation>macOS 不允許 Pontella 在這裡使用滑鼠和鍵盤。如要允許，請中斷連線，在「Mac 權限」中允許「輔助使用」，然後結束並重新開啟 Pontella。</translation>
     </message>
     <message>
         <source>Your mouse and keyboard come first: when you use them, the other computer can&apos;t move anything until 3 seconds have passed.</source>

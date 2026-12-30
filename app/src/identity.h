@@ -37,6 +37,8 @@ public:
     void setCheckUpdates(bool on) { m_checkUpdates = on; saveSettings(); }
     QString language() const { return m_language; } // empty: the system's
     void setLanguage(const QString &code) { m_language = code; saveSettings(); }
+    bool withoutPermissions() const { return m_withoutPermissions; } // on a Mac: chose to go on without them, so don't ask before each session
+    void setWithoutPermissions(bool on) { m_withoutPermissions = on; saveSettings(); }
     QString name() const { return m_name; }
     bool autoAccept(const QByteArray &fingerprint, Role r) const { const auto *p = peer(fingerprint); return p && p->autoAccept[int(r)]; }
     static QString system();
@@ -58,6 +60,7 @@ private:
     QString m_dir, m_name, m_camera;
     bool m_checkUpdates = true;
     QString m_language;
+    bool m_withoutPermissions = false;
     QSslCertificate m_cert;
     QSslKey m_key;
     QByteArray m_fingerprint;

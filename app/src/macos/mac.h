@@ -25,6 +25,8 @@ std::unique_ptr<ClipboardBackend> clipboard();
 std::unique_ptr<ClipboardBackend> clipboard(NSPasteboard *board);
 #endif
 std::shared_ptr<void> keepAwake();
+// withoutPermissions: the user chose to go on without those missing. The peer sees what they pick and may not control it.
+std::unique_ptr<Target> target(bool withoutPermissions);
 // Tests and --hidden: inspect input without posting it to the desktop.
 std::unique_ptr<Target> targetWithoutInput(std::function<void(CGEventRef)> collect = {}, std::function<QPointF()> cursor = {});
 

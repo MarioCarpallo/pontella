@@ -61,11 +61,11 @@ Session::~Session()
     if (m_parts.fastWifi && m_role == Role::Use) setWifiFast(false);
 }
 
-void Session::fail(const QString &reason)
+void Session::fail(const QString &reason, bool refused)
 {
     if (std::exchange(m_closing, true)) return;
     Q_EMIT failed(reason);
-    if (m_link) m_link->close(Link::CloseReason::Unsupported);
+    if (m_link) m_link->close(refused ? Link::CloseReason::Rejected : Link::CloseReason::Unsupported);
 }
 
 // Who is in control. On the using side, its owner: they can block it, and touching their mouse or keyboard blocks the peer
@@ -227,6 +227,8 @@ void Session::startUsing(const QList<Monitor> &l)
     m_target = m_parts.target ? m_parts.target() : nullptr;
     if (!m_target) { fail(tr("This computer can't use another one's monitors yet.")); return; }
     connect(m_target.get(), &Target::lost, this, &Session::fail);
+    connect(m_target.get(), &Target::canControlChanged, this, &Session::updateRules);
+    connect(m_target.get(), &Target::ready, this, &Session::changed);
 #ifdef Q_OS_MACOS
     if (!m_parts.hidden) connect(m_target.get(), &Target::systemAudio, this, [this](const QByteArray &d) {
         if (m_audioCh && m_audioCh->pending() < 40000) m_audioCh->send('s', d);
@@ -253,6 +255,7 @@ void Session::startUsing(const QList<Monitor> &l)
     if (!m_target->open(m_mons, &error)) { fail(error); return; }
     m_link->sendSession('e', QJsonDocument(Monitor::toJson(m_mons)).toJson(QJsonDocument::Compact));
     m_remote = true;
+    if (!canControl()) updateRules(); // the peer assumes everything is allowed until told otherwise
     if (m_parts.localInput) m_localInput = m_parts.localInput();
     if (m_localInput) connect(m_localInput.get(), &LocalInput::used, this, [this] {
         const bool wasActive = localInputActive();
